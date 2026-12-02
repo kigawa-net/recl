@@ -26,11 +26,11 @@ jobs:
         env:
           HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
           HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
-          K8S_DEPLOY_TOKEN: ${{ secrets.K8S_DEPLOY_TOKEN }}
+          GIT_TOKEN: ${{ secrets.GIT_TOKEN }}
         run: |
           set -euo pipefail
           missing=()
-          for name in HARBOR_USERNAME HARBOR_PASSWORD K8S_DEPLOY_TOKEN; do
+          for name in HARBOR_USERNAME HARBOR_PASSWORD GIT_TOKEN; do
             if [ -z "${!name:-}" ]; then
               missing+=("$name")
             fi
