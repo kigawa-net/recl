@@ -17,6 +17,14 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.14.3'
+          gradle-version: '9.6.0'
+      # The embedded Fortis storage module is only built when a Fortis checkout exists
+      # next to this repository. Pin the revision in gradle/fortis.version.
+      - name: Checkout pinned Fortis
+        run: |
+          set -euo pipefail
+          git clone --quiet --filter=blob:none https://github.com/kigawa-net/fortis.git ../fortis
+          git -C ../fortis checkout --quiet "$(cat gradle/fortis.version)"
+          git -C ../fortis rev-parse HEAD
       - name: JVM tests
         run: gradle test --no-daemon --stacktrace

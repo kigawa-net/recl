@@ -19,6 +19,12 @@ checkout if that default checkout lacks the APIs:
 If the selected directory is absent, Gradle omits the module. The app still builds with memory
 storage and explains how to include Fortis if requested at startup.
 
+The Fortis revision is pinned in `gradle/fortis.version`. The Docker build clones that revision
+into `/fortis` and builds with `-Pfortis.dir=/fortis`, so the published image contains the embedded
+storage module. The Kotlin CI workflow clones the same revision next to the checkout before running
+the test suite, which is how `:storage-fortis-inproc` gets CI coverage. Bump the pin when the
+adapter needs newer Fortis APIs.
+
 | Environment variable | Value |
 | --- | --- |
 | `RECL_MCP_ENABLED` | `1` enables the HTTP MCP runtime. |
@@ -43,10 +49,16 @@ The directory contains `log`, `state`, `snapshot`, and the Fortis writer lock. T
 guard rejects another opener of the same directory. This mode provides restart durability on that
 volume. It has no high availability, remote failover, or cross-replica coordination.
 
+Kubernetes requirements:
+
+- `replicas: 1`. A second replica cannot take the writer lock and the pod fails closed at startup.
+- Mount the PVC at the `RECL_FORTIS_DIR` path and set `securityContext.fsGroup: 10001` on the pod.
+  The image runs as uid 10001 with `readOnlyRootFilesystem: true`; without `fsGroup` the volume is
+  root-owned and startup fails with `could not open Fortis storage`.
+- Set `RECL_STORAGE=fortis` and drop `RECL_MCP_ALLOW_EPHEMERAL`, which only applies to memory mode.
+
 For backup, stop recl and copy the entire `RECL_FORTIS_DIR` as one unit. Restore the entire copy
 while recl is stopped and point `RECL_FORTIS_DIR` to the restored directory.
 
 Production remote storage remains blocked on Fortis #33 (client SDK/API) and #34 (KV authentication
 and authorization). The [binding assessment](fortis-binding-assessment.md) tracks those requirements.
-Bundling a compatible Fortis checkout into the Docker build and provisioning it in CI are separate
-tasks. The current Dockerfile and deployment workflows are unchanged.
