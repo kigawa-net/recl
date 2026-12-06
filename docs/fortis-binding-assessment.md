@@ -3,6 +3,11 @@
 Status (2026-11-25): The [in-process storage path](fortis-inproc.md) is implemented. Production remote
 binding remains **BLOCKED**.
 
+Update (2026-12-06): the **client** side of the remote binding is implemented
+([fortis-remote.md](fortis-remote.md)) against the public KV API (Fortis #33's KV part,
+[fortis#83](https://github.com/kigawa-net/fortis/pull/83)). Still missing for production: a Fortis
+server entrypoint and deployment, namespace RBAC / certificate rotation (#34), and multi-range routing.
+
 The original assessment (2026-11-05) found production remote binding **BLOCKED** and an in-process
 PoC **PARTIALLY possible**. It was verified against:
 
