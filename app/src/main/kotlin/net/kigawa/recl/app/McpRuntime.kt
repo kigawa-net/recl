@@ -39,24 +39,36 @@ sealed interface McpRuntime {
     }
 
     companion object {
-        fun resolve(env: Map<String, String>): McpRuntime = resolve(env) {
-            ServiceLoader.load(StorageProvider::class.java).firstOrNull { it.id == "fortis" }
+        fun resolve(env: Map<String, String>): McpRuntime = resolve(env) { id ->
+            ServiceLoader.load(StorageProvider::class.java).firstOrNull { it.id == id }
         }
 
-        internal fun resolve(env: Map<String, String>, findFortis: () -> StorageProvider?): McpRuntime {
+        internal fun resolve(env: Map<String, String>, findProvider: (String) -> StorageProvider?): McpRuntime {
             if (env["RECL_MCP_ENABLED"] != "1") return Disabled
             val tenantId = env["RECL_MCP_TENANT_ID"]
             if (tenantId == null || !validId(tenantId)) return Rejected("RECL_MCP_TENANT_ID must be non-blank without whitespace")
-            val storageDir = when (env["RECL_STORAGE"] ?: "memory") {
+            val selection = when (env["RECL_STORAGE"] ?: "memory") {
                 "memory" -> {
                     if (env["RECL_MCP_ALLOW_EPHEMERAL"] != "1") {
                         return Rejected("in-memory storage is ephemeral; set RECL_MCP_ALLOW_EPHEMERAL=1 to acknowledge")
                     }
-                    null
+                    Selection.Memory
                 }
-                "fortis" -> env["RECL_FORTIS_DIR"]?.takeIf { it.isNotBlank() }
-                    ?: return Rejected("RECL_FORTIS_DIR is required when RECL_STORAGE=fortis")
-                else -> return Rejected("RECL_STORAGE must be memory or fortis")
+
+                "fortis" -> Selection.Provider(
+                    id = "fortis",
+                    displayName = "Fortis storage",
+                    settings = mapOf(
+                        "dir" to (env["RECL_FORTIS_DIR"]?.takeIf { it.isNotBlank() }
+                            ?: return Rejected("RECL_FORTIS_DIR is required when RECL_STORAGE=fortis")),
+                    ),
+                )
+
+                "fortis-remote" -> remoteSelection(env) ?: return Rejected(
+                    remoteSettingsError(env) ?: "RECL_STORAGE must be memory, fortis or fortis-remote",
+                )
+
+                else -> return Rejected("RECL_STORAGE must be memory, fortis or fortis-remote")
             }
             val mode = env["RECL_MCP_AUTH"] ?: "token"
             val authenticator: McpRequestAuthenticator
@@ -88,17 +100,20 @@ sealed interface McpRuntime {
                 }
                 else -> return Rejected("RECL_MCP_AUTH must be token or oidc")
             }
-            val opened = if (storageDir == null) {
-                OpenedStorage(InMemoryContextStorage(), "in-memory (ephemeral)")
-            } else {
-                try {
-                    val provider = findFortis()
-                        ?: return Rejected("this build does not include Fortis storage; rebuild with -Pfortis.dir=<path>")
-                    provider.open(mapOf("dir" to storageDir))
+            val opened = when (selection) {
+                Selection.Memory -> OpenedStorage(InMemoryContextStorage(), "in-memory (ephemeral)")
+                is Selection.Provider -> try {
+                    val provider = findProvider(selection.id)
+                        ?: return Rejected(
+                            "this build does not include ${selection.displayName}; rebuild with -Pfortis.dir=<path>",
+                        )
+                    provider.open(selection.settings)
                 } catch (failure: ServiceConfigurationError) {
-                    return Rejected("could not load Fortis storage provider: ${failure.message}")
+                    return Rejected("could not load ${selection.displayName} provider: ${failure.message}")
                 } catch (failure: Exception) {
-                    return Rejected("could not open Fortis storage: ${failure.message ?: failure.javaClass.simpleName}")
+                    return Rejected(
+                        "could not open ${selection.displayName}: ${failure.message ?: failure.javaClass.simpleName}",
+                    )
                 }
             }
             val storage = opened.storage
@@ -125,6 +140,39 @@ sealed interface McpRuntime {
                 openedStorage = opened,
             )
         }
+
+        private sealed interface Selection {
+            data object Memory : Selection
+
+            data class Provider(
+                val id: String,
+                val displayName: String,
+                val settings: Map<String, String>,
+            ) : Selection
+        }
+
+        private val REMOTE_SETTINGS: Map<String, String> = linkedMapOf(
+            "RECL_FORTIS_NODES" to "nodes",
+            "RECL_FORTIS_CA" to "ca",
+            "RECL_FORTIS_CLIENT_CERT" to "cert",
+            "RECL_FORTIS_CLIENT_KEY" to "key",
+        )
+
+        /** `RECL_STORAGE=fortis-remote` の設定を組む。必須項目が欠けているなら null。 */
+        private fun remoteSelection(env: Map<String, String>): Selection.Provider? {
+            val settings = mutableMapOf<String, String>()
+            for ((envKey, settingKey) in REMOTE_SETTINGS) {
+                settings[settingKey] = env[envKey]?.takeIf { it.isNotBlank() } ?: return null
+            }
+            env["RECL_FORTIS_NODE_ID"]?.takeIf { it.isNotBlank() }?.let { settings["nodeId"] = it }
+            env["RECL_FORTIS_CONNECT_TIMEOUT_MS"]?.let { settings["connectTimeoutMs"] = it }
+            env["RECL_FORTIS_REQUEST_TIMEOUT_MS"]?.let { settings["requestTimeoutMs"] = it }
+            return Selection.Provider("fortis-remote", "Fortis remote storage", settings)
+        }
+
+        private fun remoteSettingsError(env: Map<String, String>): String? =
+            REMOTE_SETTINGS.keys.firstOrNull { key -> env[key]?.isNotBlank() != true }
+                ?.let { "$it is required when RECL_STORAGE=fortis-remote" }
 
         private fun validId(value: String?): Boolean =
             value != null && value.isNotBlank() && value.none { it.isWhitespace() }

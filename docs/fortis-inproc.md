@@ -60,5 +60,7 @@ Kubernetes requirements:
 For backup, stop recl and copy the entire `RECL_FORTIS_DIR` as one unit. Restore the entire copy
 while recl is stopped and point `RECL_FORTIS_DIR` to the restored directory.
 
-Production remote storage remains blocked on Fortis #33 (client SDK/API) and #34 (KV authentication
-and authorization). The [binding assessment](fortis-binding-assessment.md) tracks those requirements.
+Remote storage: the client side is implemented in [fortis-remote.md](fortis-remote.md) on top of the
+public KV API (the KV part of Fortis #33). What remains before this in-process module can be replaced
+in production is a Fortis **server** entrypoint and deployment, plus #34 (namespace RBAC and
+certificate rotation). The [binding assessment](fortis-binding-assessment.md) tracks those requirements.

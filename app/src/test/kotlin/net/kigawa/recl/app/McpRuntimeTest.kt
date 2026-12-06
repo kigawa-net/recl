@@ -66,7 +66,20 @@ class McpRuntimeTest {
         val rejected = assertIs<McpRuntime.Rejected>(
             McpRuntime.resolve(mcpEnvironment() + ("RECL_STORAGE" to "unknown")),
         )
-        assertEquals("RECL_STORAGE must be memory or fortis", rejected.reason)
+        assertEquals("RECL_STORAGE must be memory, fortis or fortis-remote", rejected.reason)
+    }
+
+    @Test
+    fun `fortis-remote requires nodes ca cert and key but not the ephemeral gate`() {
+        // ALLOW_EPHEMERAL は memory 専用なので、fortis-remote では不要（外して通ることを確認）
+        var env = mcpEnvironment() - "RECL_MCP_ALLOW_EPHEMERAL" + ("RECL_STORAGE" to "fortis-remote")
+        for (key in listOf("RECL_FORTIS_NODES", "RECL_FORTIS_CA", "RECL_FORTIS_CLIENT_CERT", "RECL_FORTIS_CLIENT_KEY")) {
+            val rejected = assertIs<McpRuntime.Rejected>(McpRuntime.resolve(env))
+            assertTrue(rejected.reason.contains("$key is required"), rejected.reason)
+            env = env + (key to "value")
+        }
+        val rejected = assertIs<McpRuntime.Rejected>(McpRuntime.resolve(env) { null })
+        assertTrue(rejected.reason.contains("this build does not include Fortis remote storage"), rejected.reason)
     }
 
     @Test

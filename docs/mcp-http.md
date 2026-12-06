@@ -19,8 +19,13 @@
 | `RECL_MCP_TOKEN` | Token mode only: secret Bearer token, at least 32 characters without whitespace; use a random ASCII token |
 | `RECL_MCP_TENANT_ID` | Non-blank tenant ID without whitespace. Fortis requires a canonical lowercase tenant ID. |
 | `RECL_MCP_OWNER_ID` | Token mode only: non-blank owner ID without whitespace |
-| `RECL_STORAGE` | `memory` (default) or `fortis` |
+| `RECL_STORAGE` | `memory` (default), `fortis` (embedded single node), or `fortis-remote` (QUIC + mTLS to a Fortis process) |
 | `RECL_FORTIS_DIR` | Required writable data directory when `RECL_STORAGE=fortis` |
+| `RECL_FORTIS_NODES` | Required when `RECL_STORAGE=fortis-remote`: `nodeId=host:port,nodeId=host:port` |
+| `RECL_FORTIS_CA` | Required in `fortis-remote`: PEM of the Fortis server CA |
+| `RECL_FORTIS_CLIENT_CERT` | Required in `fortis-remote`: PEM client certificate with a `fortis://client/<principal>` SAN |
+| `RECL_FORTIS_CLIENT_KEY` | Required in `fortis-remote`: PEM PKCS#8 private key (unencrypted) |
+| `RECL_FORTIS_NODE_ID` | Optional in `fortis-remote`: node to contact first (default: first entry of `RECL_FORTIS_NODES`) |
 | `RECL_MCP_ALLOW_EPHEMERAL` | Required as `1` in memory mode to acknowledge storage loss on restart |
 
 When MCP is enabled, the dashboard lists, displays, and counts Context records from the same tenant set by `RECL_MCP_TENANT_ID`.
