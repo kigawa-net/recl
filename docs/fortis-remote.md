@@ -7,19 +7,21 @@ recl と Fortis を**別プロセス / 別 Pod** に分離でき、Fortis を複
 
 in-process 版は [fortis-inproc.md](fortis-inproc.md) を参照してください。
 
-## 現状（2026-12-06）
+## 現状（2026-12-07。切り替え完了）
 
 | 項目 | 状態 |
 | --- | --- |
 | クライアント側（本モジュール） | ✅ 実装・契約テスト済み |
 | プロトコル（Fortis 側） | ✅ `docs/kv-api-protocol.md` で確定 |
-| **Fortis サーバのエントリポイント / デプロイ** | ❌ 未整備（現状はテスト内でのみ起動） |
+| **Fortis サーバのエントリポイント / デプロイ** | ✅ デプロイ済み（[fortis#84](https://github.com/kigawa-net/fortis/pull/84) の `:server` モジュール。kigawa-net-k8s の `recl/` に Deployment / Service / PVC / 内部 CA＋証明書。単一 Pod＋単一 voter が前提） |
+| 本番の切り替え（`RECL_STORAGE=fortis-remote`）とデータ移行 | ✅ 完了（2026-12-07。recl-data → fortis-data を複製し、10 件の context がバイト一致で移行されたことを確認。recl-data PVC はロールバック用に保持） |
 | 認可 | サーバ側 allow-list のみ。namespace RBAC・証明書ローテーションは Fortis #34 |
 | マルチレンジ / 複数 Group | ❌ 未対応（単一 Group 前提） |
 | HA（複数 voters） | Fortis 側の構成待ち。recl 側はノード一覧を複数指定可能 |
 
-つまり「recl からリモート接続できる」ことは実装済みですが、**Fortis を外部で動かす側の
-エントリポイントとデプロイが次に必要**です。
+recl は本番で `RECL_STORAGE=fortis-remote` として別 Pod の Fortis に接続している。
+残りは HA（複数 voters）、専用 namespace への分離（cert-manager の ClusterIssuer 化が要る）、
+証明書ローテーションと namespace RBAC（Fortis #34）。
 
 ## 設定
 
