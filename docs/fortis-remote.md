@@ -63,4 +63,8 @@ principal は証明書で固定されるため、port は **requestId に princi
 ## バックアップ・運用
 
 - データの正本は Fortis 側です。recl 側に永続状態はありません（再起動しても消えないのは Fortis の方）。
+- 本番の Fortis は毎日 03:00 JST に CronJob（`fortis-backup-cj`）がダンプを取り、
+  別 PVC（`fortis-backup-pvc`）に直近 7 世代を保存します。手順とダンプ形式は
+  Fortis の [docs/backup.md](https://github.com/kigawa-net/fortis/blob/main/docs/backup.md) を参照。
+  リストア試験は手動実行の `fortis-restore-test-cj` で行います（マニフェストは kigawa-net-k8s の `recl/`）。
 - Fortis を単一ノードで動かす場合は [fortis-inproc.md](fortis-inproc.md) のバックアップ手順を参照。
