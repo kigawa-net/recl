@@ -7,21 +7,20 @@ recl と Fortis を**別プロセス / 別 Pod** に分離でき、Fortis を複
 
 in-process 版は [fortis-inproc.md](fortis-inproc.md) を参照してください。
 
-## 現状（2026-12-07。切り替え完了）
+## 現状（2026-12-10。HA＋専用 namespace で稼働中）
 
 | 項目 | 状態 |
 | --- | --- |
 | クライアント側（本モジュール） | ✅ 実装・契約テスト済み |
 | プロトコル（Fortis 側） | ✅ `docs/kv-api-protocol.md` で確定 |
-| **Fortis サーバのエントリポイント / デプロイ** | ✅ デプロイ済み（[fortis#84](https://github.com/kigawa-net/fortis/pull/84) の `:server` モジュール。kigawa-net-k8s の `recl/` に Deployment / Service / PVC / 内部 CA＋証明書。単一 Pod＋単一 voter が前提） |
-| 本番の切り替え（`RECL_STORAGE=fortis-remote`）とデータ移行 | ✅ 完了（2026-12-07。recl-data → fortis-data を複製し、10 件の context がバイト一致で移行されたことを確認。recl-data PVC はロールバック用に保持） |
+| **Fortis サーバのエントリポイント / デプロイ** | ✅ デプロイ済み（[fortis#84](https://github.com/kigawa-net/fortis/pull/84) の `:server` モジュール。kigawa-net-k8s の `fortis/` に StatefulSet × 3 / Service / PVC / ClusterIssuer 方式の内部 CA＋証明書。専用 namespace `kigawa-net-fortis`） |
+| 本番の切り替え（`RECL_STORAGE=fortis-remote`）とデータ移行 | ✅ 完了（単一ノード → HA → 専用 namespace と2回移行。いずれも backup/restore で件数照合済み） |
 | 認可 | サーバ側 allow-list のみ。namespace RBAC・証明書ローテーションは Fortis #34 |
 | マルチレンジ / 複数 Group | ❌ 未対応（単一 Group 前提） |
-| HA（複数 voters） | Fortis 側の構成待ち。recl 側はノード一覧を複数指定可能 |
+| HA（複数 voters） | ✅ 3 voter で選出・複製を確認済み（[fortis#86](https://github.com/kigawa-net/fortis/pull/86)）。recl 側はノード一覧を複数指定 |
 
-recl は本番で `RECL_STORAGE=fortis-remote` として別 Pod の Fortis に接続している。
-残りは HA（複数 voters）、専用 namespace への分離（cert-manager の ClusterIssuer 化が要る）、
-証明書ローテーションと namespace RBAC（Fortis #34）。
+recl は本番で `RECL_STORAGE=fortis-remote` として別 namespace の Fortis に接続している。
+残りは証明書ローテーションと namespace RBAC（Fortis #34）。
 
 ## 設定
 
@@ -66,5 +65,5 @@ principal は証明書で固定されるため、port は **requestId に princi
 - 本番の Fortis は毎日 03:00 JST に CronJob（`fortis-backup-cj`）がダンプを取り、
   別 PVC（`fortis-backup-pvc`）に直近 7 世代を保存します。手順とダンプ形式は
   Fortis の [docs/backup.md](https://github.com/kigawa-net/fortis/blob/main/docs/backup.md) を参照。
-  リストア試験は手動実行の `fortis-restore-test-cj` で行います（マニフェストは kigawa-net-k8s の `recl/`）。
+  リストア試験は手動実行の `fortis-restore-test-cj` で行います（マニフェストは kigawa-net-k8s の `fortis/`。専用 namespace `kigawa-net-fortis` で稼働）。
 - Fortis を単一ノードで動かす場合は [fortis-inproc.md](fortis-inproc.md) のバックアップ手順を参照。
