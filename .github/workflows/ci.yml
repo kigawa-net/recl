@@ -76,3 +76,13 @@ jobs:
             exit 1
           fi
           gradle test --no-daemon --stacktrace --rerun-tasks
+
+  # The bundled-image path must stay reproducible: the Dockerfile clones the pinned Fortis
+  # itself and builds the embedded module with -Pfortis.dir. This keeps the packaging path
+  # verified on every PR instead of only on main deploys.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build --quiet -t recl:ci .
