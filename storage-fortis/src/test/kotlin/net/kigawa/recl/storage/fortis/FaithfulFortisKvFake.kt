@@ -23,6 +23,9 @@ class FaithfulFortisKvFake(private val pageCap: Int = 1000) : FortisKvPort {
     var lookupUnavailable = false
     var getUnavailable = false
     var scanUnsupported = false
+    /** Lowest readable revision. Reads at a revision below this are compacted away. */
+    var compactionFloor: Long = 0
+        private set
     /** Number of successful pages before scans start failing; null means never. */
     var scanFailAfterPages: Int? = null
     /** Hook run after each page is served, e.g. to write between pages. */
@@ -38,6 +41,16 @@ class FaithfulFortisKvFake(private val pageCap: Int = 1000) : FortisKvPort {
     fun putRawForTest(key: String, bytes: ByteArray): Unit = synchronized(lock) {
         logIndex++
         versions.getOrPut(key) { mutableListOf() }.add(logIndex to bytes.copyOf())
+    }
+
+    /** Test-only: advances the compaction floor and discards versions that no read at >= floor needs. */
+    fun compactForTest(floor: Long): Unit = synchronized(lock) {
+        require(floor in compactionFloor..logIndex) { "floor must be monotonic and <= logIndex" }
+        compactionFloor = floor
+        for (list in versions.values) {
+            val keepFrom = list.indexOfLast { it.first <= floor }
+            if (keepFrom > 0) list.subList(0, keepFrom).clear()
+        }
     }
 
     override fun getLinearizable(key: String): FortisRead = synchronized(lock) {
@@ -101,6 +114,7 @@ class FaithfulFortisKvFake(private val pageCap: Int = 1000) : FortisKvPort {
                 afterKey = parts[2].removePrefix("after=")
                 if (readRevision != null && readRevision != revision) return FortisScanResult.InvalidCursor("revision mismatch")
             }
+            if (revision < compactionFloor) return FortisScanResult.RevisionCompacted(compactionFloor)
             if (revision > logIndex) return FortisScanResult.Unavailable("revision $revision not applied")
 
             val visible = versions.keys.asSequence()

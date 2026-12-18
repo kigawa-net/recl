@@ -26,5 +26,53 @@ jobs:
           git clone --quiet --filter=blob:none https://github.com/kigawa-net/fortis.git ../fortis
           git -C ../fortis checkout --quiet "$(cat gradle/fortis.version)"
           git -C ../fortis rev-parse HEAD
-      - name: JVM tests
+
+      # Path 1 of 2: with Fortis. The embedded single-node tests must actually run; a green
+      # build without them would mean settings.gradle.kts silently dropped the module.
+      # This is a single-node check only, NOT production capability evidence (recl#65).
+      - name: JVM tests (embedded Fortis path)
         run: gradle test --no-daemon --stacktrace
+
+      - name: Verify embedded node tests ran
+        run: |
+          set -euo pipefail
+          results=storage-fortis-inproc/build/test-results/test
+          if ! compgen -G "$results/*.xml" > /dev/null; then
+            echo "::error title=Embedded tests missing::No test results under $results. The embedded Fortis path must run storage-fortis-inproc tests (recl#87)."
+            exit 1
+          fi
+          count=$(grep -ho 'tests="[0-9]*"' "$results"/*.xml | grep -ho '[0-9]*' | awk '{s+=$1} END {print s+0}')
+          echo "embedded node tests executed: $count"
+          if [ "$count" -eq 0 ]; then
+            echo "::error title=Embedded tests empty::storage-fortis-inproc produced 0 tests (recl#87)."
+            exit 1
+          fi
+
+      # The distribution must carry the provider SPI so a packaged server can load it.
+      - name: Verify distribution contains provider SPI
+        run: |
+          set -euo pipefail
+          gradle :storage-fortis-inproc:jar --no-daemon --stacktrace
+          jar=$(ls storage-fortis-inproc/build/libs/storage-fortis-inproc-*.jar | head -1)
+          echo "jar: $jar"
+          unzip -l "$jar" | grep -q "META-INF/services/net.kigawa.recl.core.StorageProvider" || {
+            echo "::error title=SPI missing::META-INF/services/net.kigawa.recl.core.StorageProvider not found in $jar (recl#87)."
+            exit 1
+          }
+          unzip -p "$jar" META-INF/services/net.kigawa.recl.core.StorageProvider | grep -q "FortisStorageProvider" || {
+            echo "::error title=SPI provider missing::FortisStorageProvider not listed in the service file (recl#87)."
+            exit 1
+          }
+          echo "provider SPI present"
+
+      # Path 2 of 2: memory-only (no Fortis). settings.gradle.kts must exclude the embedded
+      # modules, and the rest of the build must still be green.
+      - name: JVM tests (memory-only path)
+        run: |
+          set -euo pipefail
+          rm -rf ../fortis
+          if gradle projects --quiet | grep -q "storage-fortis-inproc"; then
+            echo "::error title=Module not excluded:::storage-fortis-inproc is included without a Fortis checkout (recl#87)."
+            exit 1
+          fi
+          gradle test --no-daemon --stacktrace --rerun-tasks
