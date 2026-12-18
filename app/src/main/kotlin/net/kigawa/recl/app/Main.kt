@@ -20,6 +20,7 @@ class ReclHttpServer(
 ) : AutoCloseable {
     private val server = HttpServer.create(InetSocketAddress(host, port), 0)
     private val dashboard = Dashboard(mcp != null, mcpStorageMode, storage, tenantId ?: "default")
+    private val landingPage = LandingPage(mcp != null, mcpStorageMode)
 
     init {
         val requestCounter = Filter.beforeHandler("Count incoming HTTP requests") { dashboard.recordRequest() }
@@ -34,13 +35,7 @@ class ReclHttpServer(
                     server.createContext("/dashboard/api/contexts/", dashboard::contextDetailJson),
                     server.createContext("/dashboard/contexts", dashboard::contexts),
                     server.createContext("/dashboard/contexts/", dashboard::contextDetail),
-                    server.createContext("/") { exchange ->
-                        if (exchange.requestURI.path == "/") {
-                            respondRedirect(exchange, 302, "/dashboard")
-                        } else {
-                            respond(exchange, 404, "{\"error\":\"not_found\"}")
-                        }
-                    },
+                    server.createContext("/", landingPage::page),
                 ),
             )
         }.forEach { context ->
@@ -74,11 +69,6 @@ class ReclHttpServer(
         exchange.responseHeaders.set("Cache-Control", "no-store")
         exchange.sendResponseHeaders(status, if (head) -1 else bytes.size.toLong())
         if (!head) exchange.responseBody.use { it.write(bytes) }
-    }
-
-    private fun respondRedirect(exchange: HttpExchange, status: Int, location: String) {
-        exchange.responseHeaders.set("Location", location)
-        respond(exchange, status, "")
     }
 }
 

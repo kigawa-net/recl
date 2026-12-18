@@ -228,7 +228,7 @@ internal class Dashboard(
         </head>
         <body>
           <header><h1>recl 管理ダッシュボード</h1><p>開発用 MVP・読み取り専用（認証なし、プロダクション非対応）</p></header>
-          <nav><a href="/health">ヘルスチェック</a> · <a href="/dashboard/api/metrics">JSON メトリクス</a></nav>
+          <nav><a href="/">MCP 設定ガイド</a> · <a href="/health">ヘルスチェック</a> · <a href="/dashboard/api/metrics">JSON メトリクス</a></nav>
           <main class="dashboard">
           <section class="service">
             <h2>サービスステータス</h2>

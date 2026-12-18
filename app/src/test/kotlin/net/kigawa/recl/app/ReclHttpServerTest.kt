@@ -8,14 +8,16 @@ import kotlin.test.assertTrue
 
 class ReclHttpServerTest {
     @Test
-    fun `root redirects to dashboard`() {
+    fun `root serves the MCP setup landing page`() {
         ReclHttpServer(host = "127.0.0.1", port = 0).use { server ->
             server.start()
             val connection = URL("http://127.0.0.1:${server.address().port}/").openConnection() as HttpURLConnection
-            connection.instanceFollowRedirects = false
             try {
-                assertEquals(302, connection.responseCode)
-                assertEquals("/dashboard", connection.getHeaderField("Location"))
+                assertEquals(200, connection.responseCode)
+                assertTrue(connection.contentType.startsWith("text/html"))
+                val body = connection.inputStream.bufferedReader().readText()
+                assertTrue(body.contains("MCP"), "MCP")
+                assertTrue(body.contains("href=\"/dashboard\""), "dashboard link")
             } finally {
                 connection.disconnect()
             }
