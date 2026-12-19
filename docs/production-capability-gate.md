@@ -1,9 +1,11 @@
 # Production Capability Gate (recl #65)
 
-> Status: **design only, not implemented.** This document defines the capability inventory and
-> cross-repo E2E evidence matrix. No CI checks, staging runbook, or audit trail exist yet.
+> Status: **inventory published in code; production evidence and CI enablement checks pending.**
+> The capability inventory is implemented in `core` (`net.kigawa.recl.core.ProductionCapability`,
+> `CapabilityGate`) and is fail-closed: no capability is ENABLED without registered production E2E
+> evidence. Staging runbook and audit trail URLs are still missing.
 
-Date: 2026-11-05.
+Date: 2026-11-05 (inventory published in code: 2026-12-19).
 
 ## 1. Background
 
@@ -19,6 +21,13 @@ recl PR #64 is test-only (InMemory), Fortis PR #51 and Kivra PR #92 are Draft. T
 defines the inventory and evidence matrix before any production enablement.
 
 ## 2. Capability Inventory
+
+The inventory's source of truth is `core/src/main/kotlin/net/kigawa/recl/core/ProductionCapability.kt`
+(`wireName`, owner, dependency issues, provider, minimal supported version must match this table).
+`core/net.kigawa.recl.core.CapabilityGate` resolves the runtime status and is **fail-closed**:
+a capability is ENABLED only with registered `EvidenceSource.PRODUCTION_E2E` evidence. Test-adapter
+evidence (`EvidenceSource.TEST_ADAPTER_ONLY`) and missing evidence both resolve to DISABLED, and
+`CapabilityGate.requireEnabled` refuses to proceed otherwise.
 
 | Capability | Owner | Dependency issues | Provider | Minimal supported version | Status | Evidence required | Current evidence |
 |------------|-------|-------------------|----------|--------------------------|--------|-------------------|------------------|
@@ -39,6 +48,9 @@ defines the inventory and evidence matrix before any production enablement.
 - **Disabled**: Not yet enabled. Requires provider evidence and E2E verification.
 - **Unsupported**: Provider does not offer the capability. Must remain disabled.
 - **Unavailable**: Provider is unavailable or under maintenance.
+
+In code (`CapabilityGate`) a capability is **ENABLED** only via production E2E evidence; the
+test-only table status maps to code status DISABLED until that evidence exists.
 
 ## 3. Cross-Repo E2E Evidence Matrix
 
