@@ -83,7 +83,13 @@ internal class LandingPage(
               "recl": {
                 "type": "remote",
                 "url": "https://recl.kigawa.net/mcp",
-                "oauth": { "scope": "openid" }
+                "oauth": {
+                  "client_id": "recl-opencode",
+                  "callback_port": 19876,
+                  "redirect_uri": "http://127.0.0.1:19876/callback",
+                  "auth_server_metadata_url": "https://user.kigawa.net/realms/kigawa-net/.well-known/openid-configuration",
+                  "scope": "openid"
+                }
               }
             }
           }
@@ -203,9 +209,10 @@ internal class LandingPage(
           </section>
           <section id="clients">
             <h2>3. クライアントを接続する</h2>
-            <h3>OpenCode — OIDC リモート(Keycloak など)</h3>
+            <h3>OpenCode — 事前登録クライアント(PKCE)</h3>
+            <p class="note">レルムには公開クライアント <code>recl-opencode</code>(PKCE S256 強制、ループバック任意ポート)を事前登録済みです。クライアント ID を指定して接続してください。</p>
             <pre><code>${escapeHtml(opencodeRemote)}</code></pre>
-            <p class="note">設定後に <code>opencode mcp auth recl</code> でサインインします。Keycloak が Dynamic Client Registration に対応していれば手動のクライアント登録は不要です。専用スコープを要求する場合は <code>"scope": "openid recl:access"</code> のように指定します。旧バージョンの OpenCode では <code>mcp.recl</code> レイアウトを使用してください。</p>
+            <p class="note">設定後に <code>opencode mcp auth recl</code> でサインインします。専用スコープを要求する場合は <code>"scope": "openid recl:access"</code> のように指定します。旧バージョンの OpenCode では <code>mcp.recl</code> レイアウトを使用してください。</p>
             <h3>OpenCode — ローカル Bearer トークン</h3>
             <pre><code>${escapeHtml(opencodeLocal)}</code></pre>
             <p class="note">クライアントの環境に <code>RECL_MCP_TOKEN</code> を設定した状態で起動してください。</p>

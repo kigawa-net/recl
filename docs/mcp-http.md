@@ -98,7 +98,7 @@ The default JWKS URL is `https://user.kigawa.net/realms/kigawa-net/protocol/open
 
 JWKS are fetched lazily and cached for five minutes. An unknown `kid` triggers one refresh, limited to once per 30 seconds. Connection and request timeouts are five seconds. Failed fetches, malformed JWKS and missing keys fail authentication; token, claim and JWKS contents are not logged.
 
-Keycloak already supports Dynamic Client Registration (DCR) at `https://user.kigawa.net/realms/kigawa-net/clients-registrations/openid-connect`, discoverable through `https://user.kigawa.net/realms/kigawa-net/.well-known/openid-configuration`. When its registration policies permit the client's registration request, OpenCode can register dynamically and no manual client registration or `client_id` configuration is needed. Supporting DCR alone does not guarantee anonymous registration: trusted hosts, redirect URIs and allowed scopes must satisfy realm policy. Otherwise pre-register a public client with authorization code flow, PKCE and the chosen loopback callback. See [Keycloak client registration](https://www.keycloak.org/securing-apps/client-registration).
+Keycloak exposes Dynamic Client Registration (DCR) at `https://user.kigawa.net/realms/kigawa-net/clients-registrations/openid-connect`, discoverable through `https://user.kigawa.net/realms/kigawa-net/.well-known/openid-configuration`. The realm's anonymous registration policy is currently `Trusted Hosts` with `host-sending-registration-request-must-match` enforced, so anonymous DCR requests receive 403 `Host not trusted` and clients must use a pre-registered client (see [OpenCode](#opencode)). Pre-registering a public client with authorization code flow, PKCE and the chosen loopback callback is the supported path. See [Keycloak client registration](https://www.keycloak.org/securing-apps/client-registration).
 
 ## OAuth discovery
 
@@ -125,19 +125,7 @@ WWW-Authenticate: Bearer resource_metadata="https://recl.kigawa.net/.well-known/
 
 ## OpenCode
 
-For OIDC, the remote server entry is:
-
-```json
-{
-  "type": "remote",
-  "url": "https://recl.kigawa.net/mcp",
-  "oauth": { "scope": "openid" }
-}
-```
-
-If you configure a dedicated required scope, request it as well, for example `"scope": "openid recl:access"`. An audience mapper in Keycloak must supply `recl` when using the example audience above.
-
-The following full example uses the OpenCode V2 `mcp.servers` layout; older versions use `mcp.recl` instead. Run `opencode mcp auth recl` to sign in. See [OpenCode MCP configuration](https://dev.opencode.ai/v2/docs/mcp-servers/).
+Anonymous dynamic client registration is currently rejected by the realm's Trusted Hosts registration policy (403 `Host not trusted`). Use the pre-registered public client **`recl-opencode`** (PKCE S256 enforced, loopback redirect allowed on any local port). Full example with the OpenCode V2 `mcp.servers` layout; older versions use `mcp.recl` instead. Run `opencode mcp auth recl` to sign in. See [OpenCode MCP configuration](https://dev.opencode.ai/v2/docs/mcp-servers/).
 
 ```json
 {
@@ -147,28 +135,22 @@ The following full example uses the OpenCode V2 `mcp.servers` layout; older vers
       "recl": {
         "type": "remote",
         "url": "https://recl.kigawa.net/mcp",
-        "oauth": { "scope": "openid" }
+        "oauth": {
+          "client_id": "recl-opencode",
+          "callback_port": 19876,
+          "redirect_uri": "http://127.0.0.1:19876/callback",
+          "auth_server_metadata_url": "https://user.kigawa.net/realms/kigawa-net/.well-known/openid-configuration",
+          "scope": "openid"
+        }
       }
     }
   }
 }
 ```
 
-If DCR is unavailable, use a pre-registered public client with the matching callback (for this example, `http://127.0.0.1:19876/callback`). Server entry:
+If you configure a dedicated required scope, request it as well, for example `"scope": "openid recl:access"`. An audience mapper in Keycloak must supply `recl` when using the example audience above.
 
-```json
-{
-  "type": "remote",
-  "url": "https://recl.kigawa.net/mcp",
-  "oauth": {
-    "client_id": "recl-opencode",
-    "callback_port": 19876,
-    "redirect_uri": "http://127.0.0.1:19876/callback",
-    "auth_server_metadata_url": "https://user.kigawa.net/realms/kigawa-net/.well-known/openid-configuration",
-    "scope": "openid"
-  }
-}
-```
+A confidential client `recl` (client secret) also exists for tools that perform client authentication; obtain its secret from the Keycloak admin console. Enabling anonymous DCR requires relaxing the realm's Trusted Hosts registration policy, which is not recommended for this realm.
 
 For local static token mode, set `RECL_MCP_TOKEN` in the OpenCode environment and use this server entry:
 
