@@ -163,6 +163,22 @@ For local static token mode, set `RECL_MCP_TOKEN` in the OpenCode environment an
 }
 ```
 
+## MCP 2025-11-25 authorization compliance
+
+Status against the [MCP 2025-11-25 authorization specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization):
+
+| Requirement | Status |
+| --- | --- |
+| Protected Resource Metadata (RFC 9728) with `authorization_servers`, advertised via `WWW-Authenticate: resource_metadata` | ✅ Implemented |
+| Authorization Server Metadata / OIDC discovery incl. `code_challenge_methods_supported` | ✅ Keycloak advertises `plain` and `S256` |
+| Token audience binding and validation (RFC 8707, MUST) | ✅ Enforced since 2026-12-19: production runs with `RECL_OIDC_AUDIENCE=recl`, and the Keycloak realm default client scope `recl:audience` adds `aud=recl` to every access token issued in the `kigawa-net` realm |
+| Pre-registration (SHOULD) | ✅ Public client `recl-opencode` (PKCE S256) |
+| Dynamic Client Registration (MAY) | ✅ Anonymous DCR allowed with loopback/`claude.ai`/`*.kigawa.net` redirect URI restrictions |
+| Client ID Metadata Documents (CIMD, SHOULD) | ⏳ Pending: Keycloak 26.0.7 does not support CIMD (no `client_id_metadata_document_supported` in AS metadata; URL-form `client_id` is rejected with 400). Adopt when the authorization server gains support. |
+| `resource` parameter from clients (RFC 8707) | Accepted (Keycloak ignores unknown parameters). Audience binding is provided by the static `recl:audience` mapper instead of AS resource-indicator support. |
+
+Access tokens are only accepted when they carry `aud` containing `recl`; tokens from other authorization servers or clients without the `recl:audience` scope receive 401.
+
 ## Production status and limitations
 
 In memory mode, Contexts and request deduplication records disappear on restart. The optional [embedded Fortis mode](fortis-inproc.md) preserves them on one node with a persistent volume. `search_context` is disabled; use exact UUIDv7 IDs with `get_context` or `get_pinned_contexts` instead. The pinned-context budget counts `title.length + summary.length + content.length`; this character heuristic is not a model tokenizer.
