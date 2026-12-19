@@ -12,13 +12,13 @@ import net.kigawa.recl.storage.fortis.FortisScanResult
 import net.kigawa.recl.storage.fortis.FortisSubmitResult
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.io.TempDir
-import java.io.IOException
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Three-voter Fortis Raft evidence for recl #65: the real RaftRuntime stack (durable log, election,
@@ -46,18 +46,29 @@ class FortisThreeVoterClusterTest {
     private fun storageFor(leader: FortisThreeVoterCluster.Voter): FortisContextStorage =
         FortisContextStorage(leader.kvPort())
 
-    /** Retries an action while the cluster is still converging (partition IO errors, election lag). */
-    private fun <T> eventually(times: Int = 10, delayMs: Long = 250, block: () -> T): T {
-        var last: Throwable? = null
-        repeat(times) {
-            try {
-                return block()
-            } catch (failure: Throwable) {
+    /** Reads through a freshly resolved leader each attempt; a stale-term port never recovers. */
+    private fun getVia(cluster: FortisThreeVoterCluster, tenant: String, id: String): net.kigawa.recl.core.ReadResult {
+        var last: Any? = null
+        repeat(20) {
+            val leader = try {
+                cluster.awaitLeader(timeout = 3.seconds)
+            } catch (failure: Exception) {
                 last = failure
-                Thread.sleep(delayMs)
+                Thread.sleep(250)
+                return@repeat
             }
+            val result = try {
+                storageFor(leader).get(tenant, id)
+            } catch (failure: Exception) {
+                last = failure
+                Thread.sleep(250)
+                return@repeat
+            }
+            if (result is net.kigawa.recl.core.ReadResult.Found) return result
+            last = result
+            Thread.sleep(250)
         }
-        throw requireNotNull(last)
+        error("read never found context; last outcome: $last")
     }
 
     private fun awaitApplied(
@@ -68,7 +79,33 @@ class FortisThreeVoterClusterTest {
         repeat(10) {
             val result = try {
                 storage.createIfAbsent(value)
-            } catch (failure: IOException) {
+            } catch (failure: Exception) {
+                last = failure
+                Thread.sleep(250)
+                return@repeat
+            }
+            if (result is WriteResult.Applied) return result
+            last = result
+            Thread.sleep(250)
+        }
+        error("write never became Applied; last outcome: $last")
+    }
+
+    /** Writes through a freshly resolved leader each attempt: right after a heal the cluster may
+     * briefly elect a stale-term leader whose port cannot commit, and a stale port never recovers. */
+    private fun awaitAppliedVia(cluster: FortisThreeVoterCluster, value: ContextAggregate): WriteResult.Applied {
+        var last: Any? = null
+        repeat(20) {
+            val leader = try {
+                cluster.awaitLeader(timeout = 3.seconds)
+            } catch (failure: Exception) {
+                last = failure
+                Thread.sleep(250)
+                return@repeat
+            }
+            val result = try {
+                storageFor(leader).createIfAbsent(value)
+            } catch (failure: Exception) {
                 last = failure
                 Thread.sleep(250)
                 return@repeat
@@ -164,12 +201,10 @@ class FortisThreeVoterClusterTest {
 
         // Rejoin: the cluster heals, the committed value survives, and writes resume.
         cluster.rejoin(oldLeader)
-        val healedLeader = cluster.awaitLeader()
-        val healedStorage = storageFor(healedLeader)
-        val read = eventually { healedStorage.get(committed.tenantId, committed.id) }
+        val read = getVia(cluster, committed.tenantId, committed.id)
         val found = assertIs<net.kigawa.recl.core.ReadResult.Found>(read)
         assertEquals(applied.storageRevision, found.stored.storageRevision)
-        awaitApplied(healedStorage, aggregate(CTX_2))
+        awaitAppliedVia(cluster, aggregate(CTX_2))
     }
 
     @Test
@@ -191,8 +226,7 @@ class FortisThreeVoterClusterTest {
 
         // Heal and confirm the cluster resumes commits (quorum was never lost).
         cluster.rejoin(leader)
-        val healedLeader = cluster.awaitLeader()
-        awaitApplied(storageFor(healedLeader), aggregate(CTX_3))
+        awaitAppliedVia(cluster, aggregate(CTX_3))
     }
 
     @Test
@@ -202,13 +236,12 @@ class FortisThreeVoterClusterTest {
         val committed = aggregate(CTX_1)
         val applied = assertIs<WriteResult.Applied>(storageFor(leader).createIfAbsent(committed)).stored
 
-        val restarted = cluster.restart()
-        val storage = storageFor(restarted)
-        val read = eventually { storage.get(committed.tenantId, committed.id) }
+        cluster.restart()
+        val read = getVia(cluster, committed.tenantId, committed.id)
         val found = assertIs<net.kigawa.recl.core.ReadResult.Found>(read)
         assertEquals(applied, found.stored)
         // And the cluster still accepts writes after restart.
-        awaitApplied(storage, aggregate(CTX_2))
+        awaitAppliedVia(cluster, aggregate(CTX_2))
     }
 
     @Test

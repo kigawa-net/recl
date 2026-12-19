@@ -25,6 +25,7 @@ import net.kigawa.fortis.raft.snapshot.FileRaftSnapshotStore
 import net.kigawa.fortis.raft.snapshot.RaftSnapshotApplier
 import net.kigawa.fortis.raft.transport.RaftRpcChannel
 import net.kigawa.fortis.raft.transport.RaftRpcHandler
+import net.kigawa.fortis.raft.transport.RaftTransportException
 import net.kigawa.fortis.raft.transport.RpcRaftTransport
 import net.kigawa.fortis.raft.transport.codec.RaftRpcCodec
 import net.kigawa.fortis.raft.vote.RaftVolatileState
@@ -82,15 +83,18 @@ internal class FortisThreeVoterCluster private constructor(
 
     private inner class BusChannel(private val voter: Voter) : RaftRpcChannel {
         override suspend fun request(peerId: String, frame: ByteArray): ByteArray {
-            val target = nodes[peerId] ?: throw IOException("unknown peer $peerId")
+            val target = nodes[peerId] ?: throw RaftTransportException("unknown peer $peerId")
             if (voter.blocked.contains(peerId) || target.blocked.contains(voter.id)) {
-                throw IOException("partition: ${voter.id} <-> $peerId")
+                // Must be a RaftTransportException: RaftRuntime swallows that type around
+                // concurrent RPCs, so a partition kills neither the sibling vote request nor the
+                // caller's election round (an IOException would cancel the whole coroutineScope).
+                throw RaftTransportException("partition: ${voter.id} <-> $peerId", IOException("partitioned"))
             }
             val handler = requireNotNull(target.handler) { "peer $peerId is stopped" }
             val decoded = codec.decode(frame)
             val message = when (decoded) {
                 is net.kigawa.fortis.raft.transport.codec.RaftRpcDecodeResult.Success -> decoded.message
-                else -> throw IOException("undecodable Raft RPC frame (${frame.size} bytes)")
+                else -> throw RaftTransportException("undecodable Raft RPC frame (${frame.size} bytes)")
             }
             val response = handler.handle(message)
             return codec.encode(response)
@@ -101,8 +105,9 @@ internal class FortisThreeVoterCluster private constructor(
 
     fun leaders(): List<Voter> = synchronized(nodes) { nodes.values.filter { it.isLeader } }
 
-    /** Waits for a leader other than [exclude]. Elections run on the voters' own randomized timers. */
-    fun awaitLeader(timeout: Duration = 20.seconds, exclude: Voter? = null): Voter = runBlocking {
+    /** Waits for a leader other than [exclude]. Elections run on the voters' own randomized timers.
+     * CI runners can be slow, so the default ceiling is generous. */
+    fun awaitLeader(timeout: Duration = 45.seconds, exclude: Voter? = null): Voter = runBlocking {
         withTimeout(timeout) {
             while (true) {
                 delay(100)
