@@ -210,7 +210,7 @@ internal class LandingPage(
           <section id="clients">
             <h2>3. クライアントを接続する</h2>
             <h3>OpenCode — 事前登録クライアント(PKCE)</h3>
-            <p class="note">レルムには公開クライアント <code>recl-opencode</code>(PKCE S256 強制、ループバック任意ポート)を事前登録済みです。クライアント ID を指定して接続してください。</p>
+            <p class="note">DCR(自動クライアント登録)はループバック系リダイレクトに限り利用可能です。確実に接続するには事前登録クライアント <code>recl-opencode</code>(PKCE S256 強制、ループバック任意ポート)のクライアント ID を指定してください。</p>
             <pre><code>${escapeHtml(opencodeRemote)}</code></pre>
             <p class="note">設定後に <code>opencode mcp auth recl</code> でサインインします。専用スコープを要求する場合は <code>"scope": "openid recl:access"</code> のように指定します。旧バージョンの OpenCode では <code>mcp.recl</code> レイアウトを使用してください。</p>
             <h3>OpenCode — ローカル Bearer トークン</h3>
