@@ -1,11 +1,14 @@
 # Production Capability Gate (recl #65)
 
-> Status: **inventory published in code; production evidence and CI enablement checks pending.**
+> Status: **inventory published in code; enablement process defined; production evidence pending.**
 > The capability inventory is implemented in `core` (`net.kigawa.recl.core.ProductionCapability`,
 > `CapabilityGate`) and is fail-closed: no capability is ENABLED without registered production E2E
-> evidence. Staging runbook and audit trail URLs are still missing.
+> evidence. The enablement process, required CI checks, staging verification, rollback and audit
+> trail rules are defined in
+> [production-capability-enablement-runbook.md](production-capability-enablement-runbook.md)
+> (recl #65, implementation item 7).
 
-Date: 2026-11-05 (inventory published in code: 2026-12-19).
+Date: 2026-11-05 (inventory in code: 2026-12-19; runbook: 2026-12-19).
 
 ## 1. Background
 
