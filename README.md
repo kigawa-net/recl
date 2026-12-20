@@ -36,6 +36,7 @@ Claude Code / other agents
 |-------|----------|--------|
 | [Architecture overview](docs/design.md) | `docs/design.md` | ✅ Complete |
 | [Context domain model](docs/design.md#3-context-domain) | `docs/design.md` | ✅ Complete |
+| [Cross-domain knowledge ontology](docs/ontology.md) | `docs/ontology.md` | ✅ Implemented in `:core` |
 | [Revision model](docs/design.md#4-revision-model) | `docs/design.md` | ✅ Complete |
 | [Storage Port interface](docs/design.md#5-storage-port) | `docs/design.md` | ✅ Complete |
 | [Context mutation protocol](docs/design.md#6-context-mutation-protocol) | `docs/design.md` | ✅ Complete |

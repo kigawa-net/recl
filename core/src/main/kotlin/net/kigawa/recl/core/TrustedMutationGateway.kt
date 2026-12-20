@@ -1,5 +1,7 @@
 package net.kigawa.recl.core
 
+import net.kigawa.recl.core.ontology.OntologyValidator
+
 /** The future transport adapter supplies a bearer credential, not self-reported Principal claims.
  * An implementation MUST verify issuer, audience, expiry, subject and tenant grants.
  * No authenticator is shipped with the Core bootstrap.
@@ -42,6 +44,7 @@ data class DeleteContextMutation(
 class TrustedMutationGateway(
     private val contextService: ContextService,
     private val authenticator: SessionAuthenticator,
+    private val ontologyValidator: OntologyValidator = OntologyValidator(),
 ) {
     fun create(bearerCredential: String, request: CreateContextMutation): MutationResult {
         val principal = authenticate(bearerCredential) ?: return MutationResult.Forbidden
@@ -66,6 +69,16 @@ class TrustedMutationGateway(
             content = normalize(request.content),
             scopes = request.scopes.map(::normalize).toSet(),
         )
+        // Ontology errors (malformed/unknown/conflicting scopes) are structural: reject here.
+        // Warnings are advisory and never block a write.
+        val ontology = ontologyValidator.validate(
+            scopes = canonical.scopes,
+            status = canonical.status,
+            pinned = canonical.pinned,
+            sensitivity = canonical.sensitivity,
+        )
+        if (ontologyValidator.hasErrors(ontology)) return MutationResult.InvalidRequest
+
         val digest = CanonicalMutationDigest.create(principal, canonical.requestId, canonical)
         val aggregate = ContextAggregate(
             tenantId = principal.tenantId,
@@ -111,6 +124,9 @@ class TrustedMutationGateway(
             ),
         )
         val digest = CanonicalMutationDigest.update(principal, canonical.requestId, canonical)
+        if (canonical.patch.scopes != null &&
+            ontologyValidator.hasErrors(ontologyValidator.validateScopes(canonical.patch.scopes))
+        ) return MutationResult.InvalidRequest
         return contextService.update(principal, canonical.contextId, canonical.expectedContentRevision,
             canonical.requestId, digest, canonical.patch)
     }
