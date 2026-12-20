@@ -10,7 +10,8 @@ memory service yet.
 
 - newline-delimited JSON-RPC 2.0, one JSON object per line, UTF-8;
 - `initialize` (protocol versions `2024-11-05`, `2025-03-26`, `2025-06-18`; unknown versions get
-  `2025-06-18`), `notifications/initialized`, `ping`, `tools/list`, `tools/call`;
+  `2025-06-18`), `notifications/initialized`, `ping`, `tools/list`, `tools/call`,
+  `prompts/list`, `prompts/get`;
 - notifications never produce a response; unknown methods return JSON-RPC `-32601`;
 - each inbound line is capped at 1 MiB before UTF-8 decoding; an oversized line is rejected with
   `-32600` and is not executed or echoed.
@@ -30,6 +31,23 @@ directly.
 
 `delete_context` and Supersede are deliberately absent. Supersede changes two authoritative keys
 and stays blocked until an atomic batch primitive is validated (see `design.md` §6).
+
+## Prompts
+
+`prompts/list` advertises three prompts that clients surface as slash commands (Claude Code lists
+them as `/recl:<name>`). They exist to make proactive use one keystroke instead of a remembered
+procedure:
+
+| Prompt | Arguments | Effect |
+| --- | --- | --- |
+| `recall-context` | `scope` (required) | Renders instructions to call `get_pinned_contexts` for the scope before proposing changes, and to surface conflicts with pinned Contexts instead of ignoring them. |
+| `record-decision` | `topic` (optional) | Renders instructions to call `save_context` once per durable fact with a claim-style title, why + date bullets, and repository scopes. |
+| `correct-context` | `id` (required) | Renders instructions to `get_context` first, then `update_context` with the read `contentRevision`, never a duplicate save. |
+
+`prompts/get` returns a single `user` message whose text embeds the supplied arguments. Unknown
+prompt names and unknown/paginated `prompts/list` parameters return `-32602`. Prompts are guidance
+for the model only: they execute no tool by themselves, and the tool descriptions and
+`initialize.instructions` carry the same proactive guidance for clients that ignore prompts.
 
 ### Arguments
 

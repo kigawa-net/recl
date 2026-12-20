@@ -173,27 +173,6 @@ Add `https://recl.kigawa.net/mcp` under **Settings → Connectors → Advanced �
 
 All three clients receive access tokens carrying `aud=recl` through the realm default client scope `recl:audience`, which the production `RECL_OIDC_AUDIENCE=recl` check requires.
 
-## Claude Code
-
-Claude Code connects to the remote endpoint with its built-in MCP OAuth (DCR with a loopback redirect, which the realm's `trusted-hosts` policy allows):
-
-```sh
-claude mcp add --transport http recl https://recl.kigawa.net/mcp
-claude mcp list   # expect: ✔ Connected
-```
-
-The first connection opens a browser for the Keycloak sign-in (`user.kigawa.net`, realm `kigawa-net`). Manage the server with `/mcp` inside Claude Code, or `claude mcp logout recl` / `claude mcp remove recl` to drop the tokens and registration. See the [Claude Code MCP reference](https://code.claude.com/docs/en/mcp).
-
-## claude.ai connector
-
-Add `https://recl.kigawa.net/mcp` under **Settings → Connectors → Add custom connector**. claude.ai authenticates with its published client metadata URL (`https://claude.ai/oauth/mcp-oauth-client-metadata`) as the client_id; that URL-form client is **pre-registered** in Keycloak because stock Keycloak's `DescriptionConverter` rejects the metadata's `jwt-bearer` grant for public clients (verified 2026-12-19: authorization GET → login → `302` to `https://claude.ai/api/mcp/auth_callback`). Complete the browser sign-in in the `kigawa-net` realm.
-
-## ChatGPT connector
-
-Add `https://recl.kigawa.net/mcp` under **Settings → Connectors → Advanced → Create a custom connector**. ChatGPT uses CIMD with a `chatgpt.com`-hosted metadata document; Keycloak 26.8.3-cimd1 validates it against the trusted domains (`chatgpt.com`, `openai.com`, `oaistatic.com`). Verified up to the ChatGPT connector authorization request on 2026-12-19.
-
-All three clients receive access tokens carrying `aud=recl` through the realm default client scope `recl:audience`, which the production `RECL_OIDC_AUDIENCE=recl` check requires.
-
 ## Local static token mode
 
 For local static token mode, set `RECL_MCP_TOKEN` in the OpenCode environment and use this server entry:

@@ -42,6 +42,7 @@ class LandingPageTest {
             assertTrue(response.body.contains("カスタムコネクタ"), "claude.ai / ChatGPT connector instructions")
             assertTrue(response.body.contains("&quot;type&quot;: &quot;remote&quot;"), "OpenCode remote config")
             assertTrue(response.body.contains("save_context"), "tool catalog")
+            assertTrue(response.body.contains("recall-context"), "proactive prompts")
         }
     }
 
