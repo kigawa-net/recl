@@ -121,6 +121,13 @@ internal class LandingPage(
         }
     """.trimIndent()
 
+    private val claudeRemote = """
+        claude mcp add --transport http recl https://recl.kigawa.net/mcp
+
+        # 接続確認
+        claude mcp list    # ✔ Connected を表示すれば成功
+    """.trimIndent()
+
     private fun html(): String = """
         <!doctype html>
         <html lang="ja">
@@ -216,9 +223,18 @@ internal class LandingPage(
             <h3>OpenCode — ローカル Bearer トークン</h3>
             <pre><code>${escapeHtml(opencodeLocal)}</code></pre>
             <p class="note">クライアントの環境に <code>RECL_MCP_TOKEN</code> を設定した状態で起動してください。</p>
+            <h3>Claude Code — リモート HTTP(OAuth・推奨)</h3>
+            <p class="note">Claude Code はリモート MCP を OAuth で自動接続します。初回接続時に DCR(動的クライアント登録)でループバック先を登録し、ブラウザで Keycloak(<code>user.kigawa.net</code> の <code>kigawa-net</code> レルム)にサインインします。DCR のループバック登録はこのレルムで許可済みです。</p>
+            <pre><code>${escapeHtml(claudeRemote)}</code></pre>
+            <p class="note"><code>/mcp</code> パネルから再認証・切断もできます。<code>claude mcp remove recl</code> で登録とトークンを削除します。</p>
             <h3>Claude Code — ローカル stdio(開発用ランチャー)</h3>
             <p class="note">先に <code>./gradlew :dev-mcp:installDist</code> でビルドします。プロジェクトルートの <code>.mcp.json</code> に以下を追加。開発専用でストレージはエフェメラル(終了時に消失)です。トークンは実値をコミットしないでください。</p>
             <pre><code>${escapeHtml(claudeStdio)}</code></pre>
+            <h3>claude.ai — カスタムコネクタ</h3>
+            <p class="note">claude.ai の「設定 → コネクタ → <strong>カスタムコネクタを追加</strong>」に <code>https://recl.kigawa.net/mcp</code> を入力して接続します。claude.ai は公開クライアントメタデータ(<code>https://claude.ai/oauth/mcp-oauth-client-metadata</code>)をクライアント ID として使いますが、この URL 形式のクライアントは Keycloak に<strong>事前登録済み</strong>です(2026-12-19 に認可リクエスト→ログイン→コールバックまで curl で実機確認)。あとはブラウザで kigawa-net レルムにサインインするだけです。</p>
+            <h3>ChatGPT — カスタムコネクタ</h3>
+            <p class="note">ChatGPT の「設定 → コネクタ → 詳細設定 → カスタムコネクタを追加」に <code>https://recl.kigawa.net/mcp</code> を入力します。ChatGPT は CIMD(Client ID Metadata Documents)で <code>chatgpt.com</code> 系のメタデータ URL をクライアント ID に使いますが、Keycloak 26.8.3-cimd1 が信頼ドメインとして検証します(<code>chatgpt.com</code> / <code>openai.com</code> / <code>oaistatic.com</code> 追加済み。2026-12-19 に ChatGPT 側の認可リクエスト到達まで実機確認)。</p>
+            <p class="note">どのクライアントでも発行されるアクセストークンは <code>aud=recl</code> を持ち、recl の検証を通過します(realm デフォルトの <code>recl:audience</code> スコープ)。初回はブラウザで kigawa-net レルムのサインインが必要です。</p>
           </section>
           <section id="verify">
             <h2>4. 動作確認(curl)</h2>

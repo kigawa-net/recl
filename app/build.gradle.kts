@@ -9,6 +9,8 @@ application { mainClass.set("net.kigawa.recl.app.MainKt") }
 
 val fortisInproc = findProject(":storage-fortis-inproc")
 val fortisRemote = findProject(":storage-fortis-remote")
+// Memory Console static dist (docs/adr/0001-console-frontend.md): packaged under /console.
+val consoleDist = findProject(":console")?.layout?.buildDirectory?.dir("dist/js/productionExecutable")
 
 dependencies {
     implementation(project(":core"))
@@ -24,4 +26,13 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     systemProperty("recl.test.fortisIncluded", fortisInproc != null || fortisRemote != null)
+}
+
+tasks.processResources {
+    if (consoleDist != null) {
+        dependsOn(":console:build")
+        from(consoleDist) { into("console") }
+        // Kobweb places index.html under public/; serve it at /console/ directly.
+        from(consoleDist.map { it.dir("public") }) { into("console") }
+    }
 }

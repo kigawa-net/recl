@@ -2,12 +2,17 @@ rootProject.name = "recl"
 
 pluginManagement {
     repositories {
+        google()
         gradlePluginPortal()
         mavenCentral()
+        // Kobweb/Compose plugin artifacts (admin-panel uses the same repository).
+        maven("https://us-central1-maven.pkg.dev/varabyte-repos/public")
     }
 }
 
 include(":core", ":storage-memory", ":storage-fortis", ":app", ":source-github", ":api-rest", ":mcp", ":dev-mcp", ":index")
+// Memory Console frontend (docs/adr/0001-console-frontend.md); JS-only, no server side.
+include(":console")
 
 val fortisDirProp = providers.gradleProperty("fortis.dir")
 val fortisDir = file(fortisDirProp.getOrElse("../fortis"))
