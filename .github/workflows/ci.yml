@@ -79,8 +79,9 @@ jobs:
 
       # The Memory Console (docs/adr/0001-console-frontend.md) is a JS-only module; its static
       # dist is what :app packages under /console, so a broken console build must fail CI.
-      - name: Build console static dist
-        run: gradle :console:build --no-daemon --stacktrace
+      # jsBrowserTest runs the Kotlin/JS suite in headless Chrome (PKCE, token store, URL parsing).
+      - name: Build console static dist and run browser tests
+        run: gradle :console:build :console:jsBrowserTest --no-daemon --stacktrace
 
   # The bundled-image path must stay reproducible: the Dockerfile clones the pinned Fortis
   # itself and builds the embedded module with -Pfortis.dir. This keeps the packaging path

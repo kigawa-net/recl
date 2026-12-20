@@ -61,7 +61,7 @@ object AuthStore {
     }
 }
 
-private fun nowMillis(): Long = (js("Date.now()") as Double).toLong()
+internal fun nowMillis(): Long = (js("Date.now()") as Double).toLong()
 
 /** Reads `window.__RECL_OIDC__` injected by ConsoleStatic; null when the server did not send it. */
 fun loadOidcConfig(): OidcConfig? {
@@ -85,7 +85,7 @@ private fun generateRandom(length: Int): String {
     return sb.toString()
 }
 
-private suspend fun sha256Base64Url(input: String): String {
+internal suspend fun sha256Base64Url(input: String): String {
     val encoder: dynamic = js("new TextEncoder()")
     val data: dynamic = encoder.encode(input)
     @Suppress("UNCHECKED_CAST")
@@ -221,10 +221,13 @@ object LoginPending {
 const val CALLBACK_PATH = "/console/callback"
 
 /** Reads a query parameter from the current location without the DOM URLSearchParams binding. */
-fun queryParam(name: String): String? {
-    val search = window.location.search.removePrefix("?")
-    if (search.isEmpty()) return null
-    for (pair in search.split("&")) {
+fun queryParam(name: String): String? = queryParamFrom(window.location.search, name)
+
+/** Parses [search] (with or without a leading '?') for [name]; null when absent. */
+internal fun queryParamFrom(search: String, name: String): String? {
+    val query = search.removePrefix("?")
+    if (query.isEmpty()) return null
+    for (pair in query.split("&")) {
         val separator = pair.indexOf('=')
         if (separator > 0 && pair.substring(0, separator) == name) {
             return pair.substring(separator + 1).decodeUriComponent()
