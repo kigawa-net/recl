@@ -36,6 +36,10 @@ class LandingPageTest {
             assertTrue(response.body.contains("https://recl.kigawa.net/mcp"), "endpoint URL")
             assertTrue(response.body.contains("RECL_MCP_ENABLED"), "server gate")
             assertTrue(response.body.contains("mcpServers"), "Claude Code stdio config")
+            assertTrue(response.body.contains("claude mcp add --transport http"), "Claude Code remote HTTP config")
+            assertTrue(response.body.contains("カスタムコネクタ"), "claude.ai / ChatGPT connector instructions")
+            assertTrue(response.body.contains("claude mcp add --transport http"), "Claude Code remote HTTP config")
+            assertTrue(response.body.contains("カスタムコネクタ"), "claude.ai / ChatGPT connector instructions")
             assertTrue(response.body.contains("&quot;type&quot;: &quot;remote&quot;"), "OpenCode remote config")
             assertTrue(response.body.contains("save_context"), "tool catalog")
         }
