@@ -1,6 +1,11 @@
 package net.kigawa.recl.console
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import com.varabyte.kobweb.compose.css.FontSize
 import com.varabyte.kobweb.compose.css.FontWeight
 import com.varabyte.kobweb.compose.foundation.layout.Arrangement
@@ -15,7 +20,14 @@ import com.varabyte.kobweb.compose.ui.modifiers.fillMaxSize
 import com.varabyte.kobweb.compose.ui.modifiers.fontSize
 import com.varabyte.kobweb.compose.ui.modifiers.padding
 import com.varabyte.kobweb.compose.ui.modifiers.width
+import com.varabyte.kobweb.silk.components.forms.Button
 import com.varabyte.kobweb.silk.components.text.SpanText
+import kotlinx.browser.window
+import kotlinx.coroutines.launch
+import net.kigawa.recl.console.auth.AuthStore
+import net.kigawa.recl.console.auth.CALLBACK_PATH
+import net.kigawa.recl.console.auth.LoginPending
+import net.kigawa.recl.console.auth.loadOidcConfig
 import org.jetbrains.compose.web.css.Color
 import org.jetbrains.compose.web.css.backgroundColor
 import org.jetbrains.compose.web.css.color
@@ -81,6 +93,43 @@ private fun Sidebar(currentPath: String) {
                     }
                 },
             ) { Text(label) }
+        }
+
+        AuthControls()
+    }
+}
+
+/** Sign-in / sign-out controls (recl #41): the console holds only a short-lived access token. */
+@Composable
+private fun AuthControls() {
+    val config = remember { loadOidcConfig() }
+    val scope = rememberCoroutineScope()
+    var signedIn by remember { mutableStateOf(AuthStore.accessToken() != null) }
+
+    Column(
+        Modifier.padding(top = 16.px),
+        verticalArrangement = Arrangement.spacedBy(6.px),
+        horizontalAlignment = Alignment.Start,
+    ) {
+        if (signedIn) {
+            SpanText("Signed in", Modifier.fontSize(FontSize.Small).color(Color("#2c7a2c")))
+            Button(onClick = {
+                AuthStore.clear()
+                signedIn = false
+                window.location.assign("/console/")
+            }) { Text("Sign out") }
+        } else if (config != null) {
+            SpanText("Not signed in", Modifier.fontSize(FontSize.Small).color(Color("#777777")))
+            Button(onClick = {
+                scope.launch {
+                    LoginPending.begin(config, window.location.origin + CALLBACK_PATH)
+                }
+            }) { Text("Sign in") }
+        } else {
+            SpanText(
+                "Sign-in unavailable",
+                Modifier.fontSize(FontSize.Small).color(Color("#a15c00")),
+            )
         }
     }
 }

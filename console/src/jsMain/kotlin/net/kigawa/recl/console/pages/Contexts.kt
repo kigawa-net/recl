@@ -1,7 +1,6 @@
 package net.kigawa.recl.console.pages
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,8 +18,9 @@ import com.varabyte.kobweb.compose.ui.modifiers.padding
 import com.varabyte.kobweb.silk.components.forms.Button
 import com.varabyte.kobweb.silk.components.forms.TextInput
 import com.varabyte.kobweb.silk.components.text.SpanText
+import com.varabyte.kobweb.compose.ui.modifiers.color
 import com.varabyte.kobweb.core.Page
-import kotlinx.browser.localStorage
+import net.kigawa.recl.console.auth.AuthStore
 import kotlinx.browser.window
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -56,16 +56,11 @@ private data class ContextView(
     val validUntilEpochMillis: Long?,
 )
 
-private const val TOKEN_KEY = "recl.console.token"
-
 @Page("/contexts")
 @Composable
 fun ContextsPage() {
-    var token by remember { mutableStateOf(localStorage.getItem(TOKEN_KEY) ?: "") }
     var id by remember { mutableStateOf("") }
     var state by remember { mutableStateOf<ExplorerState>(ExplorerState.Idle) }
-
-    LaunchedEffect(token) { localStorage.setItem(TOKEN_KEY, token) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
         SpanText("Contexts", Modifier.fontWeight(FontWeight.Bold).padding(bottom = 4.px))
@@ -75,16 +70,12 @@ fun ContextsPage() {
             Modifier.padding(bottom = 8.px),
         )
 
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 8.px),
-            horizontalArrangement = Arrangement.spacedBy(8.px),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SpanText("Bearer token", Modifier.padding(right = 8.px))
-            TextInput(
-                text = token,
-                onTextChange = { token = it },
-                placeholder = "short-lived access token (OIDC session lands here later)",
+        val signedIn = AuthStore.accessToken() != null
+        if (!signedIn) {
+            SpanText(
+                "Not signed in — use Sign in in the sidebar (OIDC Code + PKCE). Direct Get needs a " +
+                    "short-lived access token; this console never asks you to paste credentials.",
+                Modifier.padding(bottom = 8.px).color(Color("#a15c00")),
             )
         }
 
@@ -100,7 +91,7 @@ fun ContextsPage() {
             )
             Button(onClick = {
                 state = ExplorerState.Loading
-                fetchContext(id.trim(), token.trim()) { state = it }
+                fetchContext(id.trim(), AuthStore.accessToken() ?: "") { state = it }
             }) { Text("Get") }
         }
 

@@ -4,6 +4,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ConsoleStaticTest {
@@ -69,5 +72,25 @@ class ConsoleStaticTest {
         } finally {
             post.disconnect()
         }
+    }
+
+    @Test
+    fun `oidc bootstrap script requires both issuer and client id`() {
+        assertNull(ConsoleStatic.oidcBootstrapScript(null, "recl-console"))
+        assertNull(ConsoleStatic.oidcBootstrapScript("https://user.kigawa.net/realms/kigawa-net", null))
+        assertNull(ConsoleStatic.oidcBootstrapScript("   ", "recl-console"))
+        assertNull(ConsoleStatic.oidcBootstrapScript("https://user.kigawa.net/realms/kigawa-net", "  "))
+    }
+
+    @Test
+    fun `oidc bootstrap script carries endpoints without double slashes`() {
+        val script = ConsoleStatic.oidcBootstrapScript("https://user.kigawa.net/realms/kigawa-net/", "recl-console")
+        assertNotNull(script)
+        assertTrue(script!!.contains("window.__RECL_OIDC__"))
+        assertTrue(script.contains("\"clientId\":\"recl-console\""))
+        assertTrue(script.contains("/realms/kigawa-net/protocol/openid-connect/auth"))
+        assertTrue(script.contains("/realms/kigawa-net/protocol/openid-connect/token"))
+        assertTrue(script.contains("/realms/kigawa-net/protocol/openid-connect/logout"))
+        assertFalse(script.contains("kigawa-net//protocol"), "issuer trailing slash must be trimmed")
     }
 }
