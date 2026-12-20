@@ -80,6 +80,13 @@ Concretely:
 
 - Single language and single domain model across server and console; enum/status
   changes in `core` fail compilation in the console instead of silently drifting.
+  **Phase 2:** `:core` is still a JVM-only module, so the first console slice
+  declares the minimal read DTOs locally (`ContextView` etc.) instead of
+  consuming `core` types. Sharing them requires moving `:core` to KMP
+  (JS/Wasm target, with `expect/actual` for `java.security`/`java.io` users such
+  as `PromptGrantEpochBinding`) and is tracked as follow-up work; until then the
+  console DTOs must stay field-for-field identical to
+  `ContextRestApi`'s `ContextSnapshot.toJson()`.
 - CI gains one more Gradle module; `deploy.yml`/`installDist` must copy the
   console distribution (small, static).
 - Kobweb/Silk become maintained dependencies; their upgrade cadence is tied to

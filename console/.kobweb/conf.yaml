@@ -1,0 +1,12 @@
+site:
+  title: "recl Memory Console"
+  basePath: "/console"
+
+server:
+  files:
+    dev:
+      contentRoot: "build/processedResources/js/main/public"
+      script: "build/kotlin-webpack/js/developmentExecutable/recl-console.js"
+    prod:
+      script: "build/kotlin-webpack/js/productionExecutable/recl-console.js"
+      siteRoot: ".kobweb/site"

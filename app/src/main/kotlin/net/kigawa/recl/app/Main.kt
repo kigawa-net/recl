@@ -35,6 +35,8 @@ class ReclHttpServer(
                     server.createContext("/dashboard/api/contexts/", dashboard::contextDetailJson),
                     server.createContext("/dashboard/contexts", dashboard::contexts),
                     server.createContext("/dashboard/contexts/", dashboard::contextDetail),
+                    // Memory Console (static dist built by :console; docs/adr/0001-console-frontend.md).
+                    server.createContext("/console", ConsoleStatic::handle),
                     server.createContext("/", landingPage::page),
                 ),
             )
