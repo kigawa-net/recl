@@ -71,8 +71,58 @@ class McpContextServerTest {
         val result = response.result()
         assertEquals("2025-03-26", result["protocolVersion"]!!.jsonPrimitive.content)
         assertTrue(result["capabilities"]!!.jsonObject.containsKey("tools"))
+        assertTrue(result["capabilities"]!!.jsonObject.containsKey("prompts"))
         assertEquals("recl", result["serverInfo"]!!.jsonObject["name"]!!.jsonPrimitive.content)
         assertTrue(result["instructions"]!!.jsonPrimitive.content.contains("search_context"))
+    }
+
+    @Test
+    fun `instructions tell the client to use recl proactively`() {
+        val instructions = rpc("initialize", """{"protocolVersion":"2025-06-18"}""")
+            .result()["instructions"]!!.jsonPrimitive.content
+        assertTrue(instructions.contains("get_pinned_contexts"), "read guidance")
+        assertTrue(instructions.contains("save_context"), "write guidance")
+        assertTrue(instructions.contains("proactively"), "proactive cue")
+        assertTrue(instructions.contains("never store secrets"), "safety guidance")
+    }
+
+    @Test
+    fun `prompts list advertises the three proactive prompts`() {
+        val prompts = rpc("prompts/list", "{}").result()["prompts"]!!.jsonArray
+        val names = prompts.map { it.jsonObject["name"]!!.jsonPrimitive.content }
+        assertEquals(listOf("recall-context", "record-decision", "correct-context"), names)
+        for (prompt in prompts) {
+            assertTrue(prompt.jsonObject["description"]!!.jsonPrimitive.content.isNotBlank())
+            assertTrue(prompt.jsonObject["arguments"]!!.jsonArray.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun `prompts get renders the tool guidance with the supplied arguments`() {
+        val recall = rpc(
+            "prompts/get",
+            """{"name":"recall-context","arguments":{"scope":"repo:kigawa-net/recl"}}""",
+        ).result()
+        assertEquals("user", recall["messages"]!!.jsonArray[0].jsonObject["role"]!!.jsonPrimitive.content)
+        val text = recall["messages"]!!.jsonArray[0].jsonObject["content"]!!.jsonObject["text"]!!.jsonPrimitive.content
+        assertTrue(text.contains("get_pinned_contexts"), "names the tool")
+        assertTrue(text.contains("repo:kigawa-net/recl"), "embeds the argument")
+
+        val record = rpc("prompts/get", """{"name":"record-decision"}""").result()
+        val recordText = record["messages"]!!.jsonArray[0].jsonObject["content"]!!.jsonObject["text"]!!.jsonPrimitive.content
+        assertTrue(recordText.contains("save_context"), "names the tool")
+
+        val unknown = rpc("prompts/get", """{"name":"nope"}""")
+        assertEquals(McpContextServer.INVALID_PARAMS, unknown.errorCode())
+    }
+
+    @Test
+    fun `prompts list rejects unknown parameters and pagination`() {
+        assertEquals(McpContextServer.INVALID_PARAMS, rpc("prompts/list", """{"bogus":1}""").errorCode())
+        assertEquals(
+            McpContextServer.INVALID_PARAMS,
+            rpc("prompts/list", """{"cursor":"x"}""").errorCode(),
+        )
     }
 
     @Test

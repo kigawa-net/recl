@@ -248,8 +248,18 @@ internal class LandingPage(
               <tr><td><code>save_context</code></td><td>決定・アーキテクチャ・制約・調査結果を Context として保存</td></tr>
               <tr><td><code>get_context</code></td><td>UUIDv7 の正確な ID で Context を取得</td></tr>
               <tr><td><code>get_pinned_contexts</code></td><td>pinned 指定された恒久ルールの Context を取得</td></tr>
+              <tr><td><code>update_context</code></td><td>expectedContentRevision でガードした部分更新(古い Context は上書きで修正)</td></tr>
               <tr><td><code>search_context</code></td><td>未対応(Qdrant 未統合。<code>SEARCH_UNSUPPORTED</code> を返します)</td></tr>
             </table>
+            <h3>プロンプト(ワンストロークで使わせる)</h3>
+            <p class="note">クライアントは <code>prompts/list</code> で3つのプロンプトを取得し、Claude Code では <code>/recl:&lt;名前&gt;</code> のスラッシュコマンドとして表示されます。モデルに「どのツールをいつ呼ぶか」を確実に伝えるための誘導で、接続した AI が recl を積極的に使うようにします。</p>
+            <table>
+              <tr><th>プロンプト</th><th>効果</th></tr>
+              <tr><td><code>recall-context</code></td><td>変更を提案する前に <code>get_pinned_contexts</code> を読み、pinned と衝突したら無視せず提示するよう指示</td></tr>
+              <tr><td><code>record-decision</code></td><td>セッションで出た永続的な事実を <code>save_context</code> で1事実1 Context として保存するよう指示</td></tr>
+              <tr><td><code>correct-context</code></td><td><code>get_context</code> → <code>update_context</code> の順で既存 Context を修正し、重複保存しないよう指示</td></tr>
+            </table>
+            <p class="note"><code>initialize</code> の <code>instructions</code> とツール説明にも同じ誘導(作業開始時に読み、決定が出たら書く)が入っているため、プロンプトをサポートしないクライアントでもモデルは使い方を知ります。</p>
           </section>
           <section id="limits">
             <h2>6. 制限事項</h2>
