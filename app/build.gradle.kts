@@ -30,7 +30,9 @@ tasks.test {
 
 tasks.processResources {
     if (consoleDist != null) {
-        dependsOn(":console:build")
+        // assemble (not build): the dist does not need the console test compilation, and thin
+        // Docker/CI containers run out of memory compiling the Kobweb test sources.
+        dependsOn(":console:assemble")
         from(consoleDist) { into("console") }
         // Kobweb places index.html under public/; serve it at /console/ directly.
         from(consoleDist.map { it.dir("public") }) { into("console") }
