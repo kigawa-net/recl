@@ -12,7 +12,7 @@ import com.varabyte.kobweb.compose.css.FontWeight
 import org.jetbrains.compose.web.css.fontWeight
 import org.jetbrains.compose.web.css.px
 
-@Page
+@Page(routeOverride = "/console/index")
 @Composable
 fun IndexPage() {
     AppShell(currentPath = "/") {

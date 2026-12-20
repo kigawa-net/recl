@@ -43,13 +43,13 @@ import org.jetbrains.compose.web.dom.Text
 /** Sidebar navigation matching #40's information design; routes land on Unsupported panels until
  * the backing capabilities exist (see CapabilityGate). */
 val navItems = listOf(
-    "Overview" to "/",
-    "Search" to "/search",
-    "Contexts" to "/contexts",
-    "Sources" to "/sources",
-    "Relations" to "/relations",
-    "Pinned" to "/pinned",
-    "Operations" to "/operations",
+    "Overview" to "/console/",
+    "Search" to "/console/search",
+    "Contexts" to "/console/contexts",
+    "Sources" to "/console/sources",
+    "Relations" to "/console/relations",
+    "Pinned" to "/console/pinned",
+    "Operations" to "/console/operations",
 )
 
 @Composable
@@ -81,6 +81,10 @@ private fun Sidebar(currentPath: String) {
             A(
                 attrs = {
                     href(path)
+                    onClick { event ->
+                        event.preventDefault()
+                        window.location.assign(path)
+                    }
                     style {
                         textDecorationLine("none")
                         if (active) {

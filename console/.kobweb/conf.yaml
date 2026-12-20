@@ -1,6 +1,5 @@
 site:
   title: "recl Memory Console"
-  basePath: "/console"
 
 server:
   files:

@@ -92,3 +92,41 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build --quiet -t recl:ci .
+
+  # Full-browser E2E for the Memory Console (#41): deep-link reloads, navigation, keyboard
+  # reachability, and honest Unsupported panels against a locally started app.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Checkout pinned Fortis
+        run: |
+          set -euo pipefail
+          git clone --quiet --filter=blob:none https://github.com/kigawa-net/fortis.git ../fortis
+          git -C ../fortis checkout --quiet "$(cat gradle/fortis.version)"
+      - name: Build app with console dist
+        run: gradle :app:installDist --no-daemon --stacktrace
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run console E2E
+        run: |
+          set -euo pipefail
+          ./app/build/install/app/bin/app > /tmp/recl-app.log 2>&1 &
+          for i in $(seq 1 30); do
+            if python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          cd e2e
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
