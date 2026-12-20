@@ -20,6 +20,7 @@ import com.varabyte.kobweb.silk.components.forms.TextInput
 import com.varabyte.kobweb.silk.components.text.SpanText
 import com.varabyte.kobweb.compose.ui.modifiers.color
 import com.varabyte.kobweb.core.Page
+import net.kigawa.recl.console.AppShell
 import net.kigawa.recl.console.auth.AuthStore
 import kotlinx.browser.window
 import kotlinx.serialization.json.Json
@@ -56,9 +57,16 @@ private data class ContextView(
     val validUntilEpochMillis: Long?,
 )
 
-@Page("/contexts")
+@Page(routeOverride = "/console/contexts")
 @Composable
 fun ContextsPage() {
+    AppShell(currentPath = "/console/contexts") {
+        ContextsContent()
+    }
+}
+
+@Composable
+private fun ContextsContent() {
     var id by remember { mutableStateOf("") }
     var state by remember { mutableStateOf<ExplorerState>(ExplorerState.Idle) }
 

@@ -19,7 +19,7 @@ import org.jetbrains.compose.web.css.px
 private fun reason(detail: String) =
     "Unsupported: $detail This panel stays empty rather than showing in-memory or cached results."
 
-@Page("/search")
+@Page(routeOverride = "/console/search")
 @Composable
 fun SearchPage() {
     AppShell(currentPath = "/search") {
@@ -34,7 +34,7 @@ fun SearchPage() {
     }
 }
 
-@Page("/sources")
+@Page(routeOverride = "/console/sources")
 @Composable
 fun SourcesPage() {
     AppShell(currentPath = "/sources") {
@@ -49,7 +49,7 @@ fun SourcesPage() {
     }
 }
 
-@Page("/relations")
+@Page(routeOverride = "/console/relations")
 @Composable
 fun RelationsPage() {
     AppShell(currentPath = "/relations") {
@@ -64,7 +64,7 @@ fun RelationsPage() {
     }
 }
 
-@Page("/pinned")
+@Page(routeOverride = "/console/pinned")
 @Composable
 fun PinnedPage() {
     AppShell(currentPath = "/pinned") {
@@ -79,7 +79,7 @@ fun PinnedPage() {
     }
 }
 
-@Page("/operations")
+@Page(routeOverride = "/console/operations")
 @Composable
 fun OperationsPage() {
     AppShell(currentPath = "/operations") {

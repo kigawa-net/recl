@@ -23,7 +23,7 @@ import org.jetbrains.compose.web.css.px
 
 /** Landing point for the OIDC redirect: validates state, exchanges the code, then returns to
  * the Contexts explorer with a stored short-lived access token (recl #41). */
-@Page("/callback")
+@Page(routeOverride = "/console/callback")
 @Composable
 fun CallbackPage() {
     var status by remember { mutableStateOf("Completing sign-in…") }

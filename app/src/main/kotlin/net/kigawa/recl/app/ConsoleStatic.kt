@@ -59,7 +59,14 @@ internal object ConsoleStatic {
             return
         }
         val resourcePath = "/console$normalized"
+        // SPA fallback: extension-less paths (deep links like /console/operations) resolve to
+        // index.html so a reload keeps working; asset requests still 404 honestly.
         val stream = ConsoleStatic::class.java.getResourceAsStream(resourcePath)
+            ?: if (!normalized.substringAfterLast('/').contains('.')) {
+                ConsoleStatic::class.java.getResourceAsStream("/console/index.html")
+            } else {
+                null
+            }
         if (stream == null) {
             sendNotFound(ex)
             return
@@ -67,15 +74,19 @@ internal object ConsoleStatic {
         stream.use { body ->
             val extension = ".${normalized.substringAfterLast('.', "")}"
             val isHtml = extension == ".html"
-            val bytes = if (isHtml) {
+            val hasExtension = normalized.substringAfterLast('/').contains('.')
+            val bytes = if (isHtml || (!hasExtension && extension != ".html")) {
+                // index.html itself, or the SPA fallback for an extension-less deep link.
                 val html = body.readAllBytes().toString(Charsets.UTF_8)
-                val script = currentOidcScript()
+                val script = if (isHtml) currentOidcScript() else null
                 (if (script != null) html.replace("</head>", "$script</head>") else html)
                     .toByteArray(Charsets.UTF_8)
             } else {
                 body.readAllBytes()
             }
-            ex.responseHeaders.set("Content-Type", contentTypes[extension] ?: "application/octet-stream")
+            val contentType = contentTypes[extension]
+                ?: if (!hasExtension) "text/html; charset=utf-8" else "application/octet-stream"
+            ex.responseHeaders.set("Content-Type", contentType)
             ex.responseHeaders.set("X-Content-Type-Options", "nosniff")
             if (ex.requestMethod == "HEAD") {
                 ex.sendResponseHeaders(200, -1)
