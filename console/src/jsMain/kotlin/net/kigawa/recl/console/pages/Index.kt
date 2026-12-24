@@ -7,6 +7,7 @@ import com.varabyte.kobweb.compose.ui.Modifier
 import com.varabyte.kobweb.compose.ui.modifiers.fontWeight
 import com.varabyte.kobweb.compose.ui.modifiers.fontSize
 import net.kigawa.recl.console.AppShell
+import net.kigawa.recl.console.PageHeading
 import net.kigawa.recl.console.UnsupportedPanel
 import com.varabyte.kobweb.compose.css.FontWeight
 import org.jetbrains.compose.web.css.fontWeight
@@ -15,8 +16,8 @@ import org.jetbrains.compose.web.css.px
 @Page(routeOverride = "/console/index")
 @Composable
 fun IndexPage() {
-    AppShell(currentPath = "/") {
-        SpanText("Overview", Modifier.fontSize(22.px).fontWeight(FontWeight.Bold))
+    AppShell(currentPath = "/console/") {
+        PageHeading("Overview")
         UnsupportedPanel(
             "Overview",
             "Context counts, verification backlog, pinned count, index lag, UNKNOWN mutations and " +
