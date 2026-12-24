@@ -8,6 +8,7 @@ import com.varabyte.kobweb.compose.ui.modifiers.padding
 import com.varabyte.kobweb.silk.components.text.SpanText
 import com.varabyte.kobweb.core.Page
 import net.kigawa.recl.console.AppShell
+import net.kigawa.recl.console.PageHeading
 import net.kigawa.recl.console.UnsupportedPanel
 import com.varabyte.kobweb.compose.css.FontWeight
 import org.jetbrains.compose.web.css.fontWeight
@@ -22,8 +23,8 @@ private fun reason(detail: String) =
 @Page(routeOverride = "/console/search")
 @Composable
 fun SearchPage() {
-    AppShell(currentPath = "/search") {
-        SpanText("Search", Modifier.fontWeight(FontWeight.Bold).padding(bottom = 4.px))
+    AppShell(currentPath = "/console/search") {
+        PageHeading("Search")
         UnsupportedPanel(
             "Search",
             reason(
@@ -37,8 +38,8 @@ fun SearchPage() {
 @Page(routeOverride = "/console/sources")
 @Composable
 fun SourcesPage() {
-    AppShell(currentPath = "/sources") {
-        SpanText("Sources / Provenance", Modifier.fontWeight(FontWeight.Bold).padding(bottom = 4.px))
+    AppShell(currentPath = "/console/sources") {
+        PageHeading("Sources / Provenance")
         UnsupportedPanel(
             "Sources",
             reason(
@@ -52,8 +53,8 @@ fun SourcesPage() {
 @Page(routeOverride = "/console/relations")
 @Composable
 fun RelationsPage() {
-    AppShell(currentPath = "/relations") {
-        SpanText("Relations", Modifier.fontWeight(FontWeight.Bold).padding(bottom = 4.px))
+    AppShell(currentPath = "/console/relations") {
+        PageHeading("Relations")
         UnsupportedPanel(
             "Relations",
             reason(
@@ -67,8 +68,8 @@ fun RelationsPage() {
 @Page(routeOverride = "/console/pinned")
 @Composable
 fun PinnedPage() {
-    AppShell(currentPath = "/pinned") {
-        SpanText("Pinned", Modifier.fontWeight(FontWeight.Bold).padding(bottom = 4.px))
+    AppShell(currentPath = "/console/pinned") {
+        PageHeading("Pinned")
         UnsupportedPanel(
             "Pinned preview",
             reason(
@@ -82,8 +83,8 @@ fun PinnedPage() {
 @Page(routeOverride = "/console/operations")
 @Composable
 fun OperationsPage() {
-    AppShell(currentPath = "/operations") {
-        SpanText("Operations", Modifier.fontWeight(FontWeight.Bold).padding(bottom = 4.px))
+    AppShell(currentPath = "/console/operations") {
+        PageHeading("Operations")
         UnsupportedPanel(
             "Operations",
             reason(
