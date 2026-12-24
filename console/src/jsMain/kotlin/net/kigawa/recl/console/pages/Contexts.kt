@@ -21,6 +21,7 @@ import com.varabyte.kobweb.silk.components.text.SpanText
 import com.varabyte.kobweb.compose.ui.modifiers.color
 import com.varabyte.kobweb.core.Page
 import net.kigawa.recl.console.AppShell
+import net.kigawa.recl.console.PageHeading
 import net.kigawa.recl.console.auth.AuthStore
 import kotlinx.browser.window
 import kotlinx.serialization.json.Json
@@ -71,7 +72,7 @@ private fun ContextsContent() {
     var state by remember { mutableStateOf<ExplorerState>(ExplorerState.Idle) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
-        SpanText("Contexts", Modifier.fontWeight(FontWeight.Bold).padding(bottom = 4.px))
+        PageHeading("Contexts")
         SpanText(
             "Direct Get reads the authoritative store through the public REST API. " +
                 "Enumeration stays Unsupported until the revision-pinned scan capability is enabled.",
