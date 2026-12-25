@@ -37,24 +37,26 @@
 | `UNSUPPORTED` | `Unsupported` with the provider's reason | **none** |
 | `UNAVAILABLE` | `Unavailable` banner, no stale copy | **none** |
 
-The seven tracked capabilities and the console areas they block:
+The eight tracked capabilities and the console areas they block:
 
 | Capability (`wireName`) | Owner | Current status in `CapabilityGate` (no production evidence registered) | Console areas blocked |
 | --- | --- | --- | --- |
 | `authoritativeStorageV1` | :core/:storage-fortis | `DISABLED` (Fortis #33/#34 pending) | Direct Get, Search re-verification, Pinned, Operations, all mutations |
 | `consistentPinnedEnumerationV1` | :storage-fortis | `DISABLED` (Fortis #45 open) | Context enumeration, Pinned preview, Overview counts, Search candidate scan |
+| `searchIndexV1` | :index/:core | `DISABLED` (Qdrant adapter/schema not implemented; Fortis #45 open) | Search candidates/freshness, Overview index lag, Operations index health |
 | `verifiedGitHubSourceV1` | :source-github | `DISABLED` (test adapter only) | Sources/Provenance `VERIFIED` display, re-verify action |
 | `pinnedContextsV1` | :mcp/:api-rest | `DISABLED` (test adapter only) | Pinned preview selection/budget |
 | `promptOutputBarrierV1` | :core | `DISABLED` (Kivra #87 pending) | none directly (Operations may show its status) |
 | `durableDispatchReceiptV1` | :core | `DISABLED` (Kivra #87/#91 pending) | none directly (Operations may show UNKNOWN dispatch state) |
 | `mutationV1` | :core/:storage-fortis | `DISABLED` (InMemory only) | #44 edit/pin/supersede/delete/UNKNOWN resolution |
 
-Two gaps are explicit and intentionally not hidden:
+Explicit gaps that remain:
 
-- **Search / Qdrant is not one of the seven tracked `ProductionCapability` entries.**
-  Search must stay `Unsupported` until a capability inventory entry (owner, provider,
-  minimum version, production E2E evidence) is added for the index/search path
-  (#5/#6/#42/#65). The console must not infer "search is fine" from Qdrant being up.
+- **`searchIndexV1` is inventoried but has no provider implementation yet.** Qdrant
+  adapter/schema and the index worker are not implemented (#5/#6/#10), and its
+  production evidence is empty, so it resolves `DISABLED`. Search must stay
+  `Unsupported` until the adapter exists and production E2E evidence is registered;
+  the console must not infer "search is fine" from Qdrant being up.
 - **Console auth and BFF wiring are not production capabilities.** OIDC Code+PKCE in
   the console and `OidcTokenAuthenticator` in `:app` exist, and a **read-only Direct
   Get BFF is mounted** at `GET /api/v1/contexts/{id}` whenever
@@ -78,7 +80,7 @@ defined here, no implementation; **Blocked** = depends on external issue.
 | Context count | authoritative tenant enumeration | `OverviewDto.contextCount: int?` | Designed (no BFF) | `consistentPinnedEnumerationV1` + `authoritativeStorageV1` | #46 / #14 / Fortis #45 |
 | Needs-verification count | authoritative sources per Context | `OverviewDto.unverifiedSources: int?` | Designed | `verifiedGitHubSourceV1` + scan | #43 / #32 |
 | Pinned count | pinned selection result | `OverviewDto.pinnedCount: int?` | Designed | `pinnedContextsV1` + `consistentPinnedEnumerationV1` | #45 / #26 |
-| Index lag | index reconciliation state | `OverviewDto.indexLag: { indexed, content, lagging: bool }?` | Test-only reconciler (`index-reconciliation.md`); no Qdrant adapter | search/index capability (to add) | #5 / #46 |
+| Index lag | index reconciliation state | `OverviewDto.indexLag: { indexed, content, lagging: bool }?` | Test-only reconciler (`index-reconciliation.md`); no Qdrant adapter | `searchIndexV1` | #5 / #46 |
 | UNKNOWN mutations | operation receipt/lookup state | `OverviewDto.unknownMutations: int?` | Test-only core; result lookup endpoint absent (`rest-context-api.md`) | `durableDispatchReceiptV1` / `mutationV1` | #16 / #61 / #46 |
 | Store / provider health | `CapabilityGate` + health probe | `OverviewDto.capabilities: [{ name, status }]` | Designed | local `CapabilityGate` (status only) | #65 / #46 |
 
@@ -89,8 +91,8 @@ per-tile fake zeros). An enabled tile must show its freshness timestamp and sour
 
 | Display / behavior | Source of truth | DTO | Backend status | Gate | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Query, filters, sort, limit, pagination | server search request | `SearchRequestDto` (query, kind/status/sensitivity/validity/sourceVerification/scope filters, sort, limit, cursor) | Designed; no search API in code (`core` has no search port) | search/index capability (to add) | #6 / #42 |
-| Candidate retrieval | Qdrant projection | — (candidate IDs only, server-internal) | Blocked (Qdrant adapter/schema not implemented) | search/index capability | #5 / #10 |
+| Query, filters, sort, limit, pagination | server search request | `SearchRequestDto` (query, kind/status/sensitivity/validity/sourceVerification/scope filters, sort, limit, cursor) | Designed; no search API in code (`core` has no search port) | `searchIndexV1` | #6 / #42 |
+| Candidate retrieval | Qdrant projection | — (candidate IDs only, server-internal) | Blocked (Qdrant adapter/schema not implemented) | `searchIndexV1` | #5 / #10 |
 | Authoritative re-read & ACL | `ContextReader` per candidate | `SearchResultDto.context` (`ContextDetailDto`) | Test-only Direct Get reader | `authoritativeStorageV1` | #24 / #42 |
 | Exact vs semantic mode | provider capability | `SearchResultDto.mode: "exact" \| "semantic"` | Designed | provider capability | #42 |
 | Index freshness | projection vs content revision | `SearchResultDto.indexedContentRevision: int?`, `projectionFreshness: "current" \| "stale" \| "unknown"` | Designed (reconciler tracks ACK) | `consistentPinnedEnumerationV1` / index | #5 / #42 |
@@ -106,7 +108,7 @@ per-tile fake zeros). An enabled tile must show its freshness timestamp and sour
 | validity bounds | `ContextSnapshot.validFrom/Until` | same | Test-only | `authoritativeStorageV1` | #28 / #41 |
 | sources[] | `ContextSnapshot.sources` (`SourceCitation`) | `sources: [SourceCitationDto]` | Core Impl; **serialized by the `:app` read BFF** (`:api-rest` slice still omits it) | `authoritativeStorageV1`; verified states need `verifiedGitHubSourceV1` | #30 / #43 |
 | pinned | `ContextAggregate.pinned` | `pinned: bool` (proposed; absent from `ContextSnapshot`) | Core Impl, not in snapshot DTO | `mutationV1` for edits | #26 / #44 |
-| indexedContentRevision | projection ACK | `index.indexedContentRevision: int?` | Test-only reconciler; not in snapshot DTO | search/index capability | #5 / #41 |
+| indexedContentRevision | projection ACK | `index.indexedContentRevision: int?` | Test-only reconciler; not in snapshot DTO | `searchIndexV1` | #5 / #41 |
 | relations[] | persisted relations | `relations: [RelationDto]` | Blocked (in-memory ontology only, `recl.mutation.v5`) | relation persistence + auth | #46 / docs/ontology.md |
 | tombstone/lifecycle | aggregate `deleted` + lifecycle | not in public read DTO; Direct Get returns 404 for tombstoned | Test-only | #16 / #44 | #44 |
 | enumeration list | revision-pinned scan | absent (panel renders `Unsupported`) | Blocked (Fortis #45) | `consistentPinnedEnumerationV1` | #14 / #41 |

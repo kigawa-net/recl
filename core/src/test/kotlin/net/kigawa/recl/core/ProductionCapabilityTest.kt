@@ -8,10 +8,11 @@ import kotlin.test.assertTrue
 
 class ProductionCapabilityTest {
     @Test
-    fun `inventory matches the documented seven capabilities`() {
+    fun `inventory matches the documented eight capabilities`() {
         val expected = setOf(
             "authoritativeStorageV1",
             "consistentPinnedEnumerationV1",
+            "searchIndexV1",
             "verifiedGitHubSourceV1",
             "pinnedContextsV1",
             "promptOutputBarrierV1",

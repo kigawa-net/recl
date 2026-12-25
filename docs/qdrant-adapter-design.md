@@ -15,6 +15,11 @@ Production connection is blocked twice over:
    enumeration. Without that enumeration, this adapter can repair individual points but cannot
    guarantee tenant-wide convergence.
 
+The search/index capability is tracked as `ProductionCapability.SEARCH_INDEX_V1`
+(`searchIndexV1`, owner `:index/:core`, provider Qdrant) in
+[production-capability-gate.md](production-capability-gate.md). It stays `DISABLED`
+until this adapter exists and production E2E evidence is registered.
+
 Date: 2026-11-05.
 
 Related: [recl #5](https://github.com/kigawa-net/recl/issues/5),

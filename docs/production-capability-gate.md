@@ -36,6 +36,7 @@ evidence (`EvidenceSource.TEST_ADAPTER_ONLY`) and missing evidence both resolve 
 |------------|-------|-------------------|----------|--------------------------|--------|-------------------|------------------|
 | authoritativeStorageV1 | :core/:storage-fortis | #14 | Fortis | 1.0.0 | **Disabled** | Public single-key CAS, linearizable reads, durable iteration, recovery/snapshot | None (Fortis #33/#34 blocked) |
 | consistentPinnedEnumerationV1 | :storage-fortis | #45 | Fortis | 1.0.0 | **Unsupported** | Gap-detectable enumeration, cursor, epoch verification | None (Fortis #45 open) |
+| searchIndexV1 | :index/:core | #5/#6/#10 | Qdrant | 1.0.0 | **Disabled** | Authoritative re-verification of every candidate, projection freshness/tombstone delete, stale projection rejection, gap/overwrite safety, ACL candidate drop | None (Qdrant adapter/schema not implemented; Fortis #45 open) |
 | verifiedGitHubSourceV1 | :source-github | #39/#54/#63 | GitHub App | 2026-10-12 | **Enabled** (test-only) | Grant revoke/regrant, repo transfer, grant generation, Source Verification CAS | Implemented in test adapter only |
 | pinnedContextsV1 | :mcp/:api-rest | #21/#40 | — | 1.0.0 | **Enabled** (test-only) | Token budget enforcement, tenant/owner verification | Implemented in test adapter only |
 | promptOutputBarrierV1 | :core | #56/#59 | Kivra Model Gateway | 1.0.0 | **Disabled** | Real wire send-start, revoke, loss detection, duplicate prevention | None (Kivra #87 open) |
@@ -103,6 +104,7 @@ test-only table status maps to code status DISABLED until that evidence exists.
 | Condition | Capability | Action |
 |-----------|------------|--------|
 | Missing provider | authoritativeStorageV1, consistentPinnedEnumerationV1 | Return `Unavailable` |
+| Qdrant unavailable/degraded | searchIndexV1 | Search returns `Degraded`/`Unavailable`; never reuse stale candidates; Direct Get stays independent |
 | Clock skew > threshold | promptOutputBarrierV1, durableDispatchReceiptV1 | Return `Unavailable` |
 | Quorum loss | authoritativeStorageV1 | Return `Conflict`/`Unavailable` |
 | Grant unavailable | verifiedGitHubSourceV1 | Return `Forbidden` |
@@ -148,3 +150,6 @@ Production enablement requires:
 - [Fortis #45](https://github.com/kigawa-net/fortis/issues/45) - Enumeration gap detection
 - [Kivra #87](https://github.com/kigawa-net/kivra/issues/87) - Model Gateway real wire semantics
 - [Kivra #91](https://github.com/kigawa-net/kivra/issues/91) - Memory Mutation vs Prompt Dispatch
+- [recl #5](https://github.com/kigawa-net/recl/issues/5) - Outbox/Index worker
+- [recl #6](https://github.com/kigawa-net/recl/issues/6) - Fortis re-verified Context search
+- [recl #10](https://github.com/kigawa-net/recl/issues/10) - Index worker concurrency/recovery
