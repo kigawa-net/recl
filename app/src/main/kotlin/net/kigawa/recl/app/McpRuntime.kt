@@ -10,6 +10,7 @@ import net.kigawa.recl.core.PinnedContextReader
 import net.kigawa.recl.core.Principal
 import net.kigawa.recl.core.SessionAuthenticator
 import net.kigawa.recl.core.StorageProvider
+import net.kigawa.recl.core.TrustedContextQueryGateway
 import net.kigawa.recl.mcp.McpContextServer
 import net.kigawa.recl.mcp.McpContextTools
 import net.kigawa.recl.storage.memory.InMemoryContextStorage
@@ -29,6 +30,8 @@ sealed interface McpRuntime {
         val publicUrl: String? = null,
         val issuer: String? = null,
         val requiredScope: String? = null,
+        /** Read-only Direct Get BFF for the console: GET /api/v1/contexts/{id} (recl #41/#24). */
+        val contextApi: HttpHandler? = null,
         private val openedStorage: OpenedStorage = OpenedStorage(storage, storageMode),
     ) : McpRuntime, AutoCloseable {
         override fun close() = openedStorage.close()
@@ -127,6 +130,7 @@ sealed interface McpRuntime {
             val factory = { credential: String ->
                 McpContextServer(McpContextTools(service, reader, pinnedReader, sessionAuthenticator, credential))
             }
+            val contextApi = ContextApiHandler(TrustedContextQueryGateway(reader, sessionAuthenticator))
             val metadataUrl = publicUrl?.let { "$it/.well-known/oauth-protected-resource" }
             return Enabled(
                 handler = McpHttpHandler(factory, authenticator, metadataUrl),
@@ -137,6 +141,7 @@ sealed interface McpRuntime {
                 publicUrl = publicUrl,
                 issuer = issuer,
                 requiredScope = scope,
+                contextApi = contextApi,
                 openedStorage = opened,
             )
         }
