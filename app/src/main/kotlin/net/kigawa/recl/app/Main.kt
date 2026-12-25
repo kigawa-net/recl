@@ -17,6 +17,7 @@ class ReclHttpServer(
     metadata: HttpHandler? = null,
     storage: net.kigawa.recl.core.ContextStorage? = null,
     tenantId: String? = null,
+    contextApi: HttpHandler? = null,
 ) : AutoCloseable {
     private val server = HttpServer.create(InetSocketAddress(host, port), 0)
     private val dashboard = Dashboard(mcp != null, mcpStorageMode, storage, tenantId ?: "default")
@@ -27,6 +28,9 @@ class ReclHttpServer(
         buildList {
             if (metadata != null) add(server.createContext("/.well-known/oauth-protected-resource", metadata))
             if (mcp != null) add(server.createContext("/mcp", mcp))
+            // Read-only Direct Get BFF for the Memory Console (recl #41/#24); only mounted
+            // when MCP/auth is configured so the endpoint never exists without a verifier.
+            if (contextApi != null) add(server.createContext("/api/v1/contexts", contextApi))
             addAll(
                 listOf(
                     server.createContext("/health", ::health),
@@ -91,6 +95,7 @@ fun main() {
             metadata = enabled?.metadataHandler,
             storage = enabled?.storage,
             tenantId = enabled?.tenantId,
+            contextApi = enabled?.contextApi,
         ).also { server ->
             Runtime.getRuntime().addShutdownHook(Thread {
                 enabled.use { server.close() }
