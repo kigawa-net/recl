@@ -1,7 +1,7 @@
 package net.kigawa.recl.core
 
 /**
- * The seven production capabilities tracked in the capability inventory
+ * The eight production capabilities tracked in the capability inventory
  * (docs/production-capability-gate.md, recl #65). Names and metadata here are the single
  * source of truth; the doc table must match this file.
  */
@@ -25,6 +25,13 @@ enum class ProductionCapability(
         owner = ":storage-fortis",
         dependencyIssues = listOf("recl#45"),
         provider = "Fortis",
+        minimalSupportedVersion = "1.0.0",
+    ),
+    SEARCH_INDEX_V1(
+        wireName = "searchIndexV1",
+        owner = ":index/:core",
+        dependencyIssues = listOf("recl#5", "recl#6", "recl#10"),
+        provider = "Qdrant",
         minimalSupportedVersion = "1.0.0",
     ),
     VERIFIED_GITHUB_SOURCE_V1(
