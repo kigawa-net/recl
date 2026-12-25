@@ -56,10 +56,14 @@ Two gaps are explicit and intentionally not hidden:
   minimum version, production E2E evidence) is added for the index/search path
   (#5/#6/#42/#65). The console must not infer "search is fine" from Qdrant being up.
 - **Console auth and BFF wiring are not production capabilities.** OIDC Code+PKCE in
-  the console and `OidcTokenAuthenticator` in `:app` exist, but there is no production
-  `/api/v1` context BFF mounted in `app/Main.kt`; the test-only `:api-rest` serves
-  `/contexts` (no `/api/v1` prefix). The console's `/api/v1/contexts/{id}` call is the
-  intended public path and stays `Unavailable`/`404` until wired.
+  the console and `OidcTokenAuthenticator` in `:app` exist, and a **read-only Direct
+  Get BFF is mounted** at `GET /api/v1/contexts/{id}` whenever
+  `RECL_MCP_ENABLED=1` with a configured `token|oidc` verifier and storage
+  (`ContextApiHandler`, `docs/authoritative-direct-get.md`). This is the slice the
+  console's Contexts panel calls; it is still gated by `authoritativeStorageV1`
+  production evidence and does not provide enumeration, search, pinned, operations,
+  or any mutation endpoint. The test-only `:api-rest` slice remains unmounted and
+  serves `/contexts` without the `/api/v1` prefix.
 
 ## 3. Screen × data capability matrix
 
@@ -96,11 +100,11 @@ per-tile fake zeros). An enabled tile must show its freshness timestamp and sour
 
 | Display | Source of truth | Frontend DTO field | Backend status | Gate | Issue |
 | --- | --- | --- | --- | --- | --- |
-| id/kind/status/title/summary/content/scopes | `ContextSnapshot` | `ContextDetailDto` (existing console parses these) | Test-only `:api-rest` / InMemory; not mounted | `authoritativeStorageV1` | #24 / #41 |
+| id/kind/status/title/summary/content/scopes | `ContextSnapshot` | `ContextDetailDto` (existing console parses these) | **Impl** read-only BFF in `:app` (`GET /api/v1/contexts/{id}`); storage Test-only | `authoritativeStorageV1` | #24 / #41 |
 | contentRevision | `ContextSnapshot.contentRevision` | same | Test-only | `authoritativeStorageV1` | #41 |
 | sensitivity | `ContextSnapshot.sensitivity` | same (`public\|internal\|confidential`; `restricted` never persisted) | Test-only | `authoritativeStorageV1` | #28 / #41 |
 | validity bounds | `ContextSnapshot.validFrom/Until` | same | Test-only | `authoritativeStorageV1` | #28 / #41 |
-| sources[] | `ContextSnapshot.sources` (`SourceCitation`) | `sources: [SourceCitationDto]` | Core Impl; **not serialized by `:api-rest` today** | `authoritativeStorageV1`; verified states need `verifiedGitHubSourceV1` | #30 / #43 |
+| sources[] | `ContextSnapshot.sources` (`SourceCitation`) | `sources: [SourceCitationDto]` | Core Impl; **serialized by the `:app` read BFF** (`:api-rest` slice still omits it) | `authoritativeStorageV1`; verified states need `verifiedGitHubSourceV1` | #30 / #43 |
 | pinned | `ContextAggregate.pinned` | `pinned: bool` (proposed; absent from `ContextSnapshot`) | Core Impl, not in snapshot DTO | `mutationV1` for edits | #26 / #44 |
 | indexedContentRevision | projection ACK | `index.indexedContentRevision: int?` | Test-only reconciler; not in snapshot DTO | search/index capability | #5 / #41 |
 | relations[] | persisted relations | `relations: [RelationDto]` | Blocked (in-memory ontology only, `recl.mutation.v5`) | relation persistence + auth | #46 / docs/ontology.md |
@@ -111,7 +115,7 @@ per-tile fake zeros). An enabled tile must show its freshness timestamp and sour
 
 | Display | Source of truth | DTO | Backend status | Gate | Issue |
 | --- | --- | --- | --- | --- | --- |
-| sourceId/type/uri/locator/retrievedAt/contentDigest/trust | `ContextSource` | `SourceCitationDto` | Core Impl; not serialized by `:api-rest` | `authoritativeStorageV1` | #30 / #43 |
+| sourceId/type/uri/locator/retrievedAt/contentDigest/trust | `ContextSource` | `SourceCitationDto` | Core Impl; serialized by the `:app` read BFF as `SourceCitation` | `authoritativeStorageV1` | #30 / #43 |
 | verification (`UNVERIFIED/VERIFIED/STALE/INVALID`) | `ContextSource.effectiveVerificationAt(clock)` | `SourceCitation.verification` | Core Impl; expiry downgrades to STALE on read | verified display requires `verifiedGitHubSourceV1` | #30 / #33 / #43 |
 | verifiedAt / expiresAt | `VerificationEvidence` | proposed `verifiedAtEpochMillis`, `expiresAtEpochMillis` (**not in `SourceCitation` today**) | Gap: public-safe fields must be added before #43 renders them | `verifiedGitHubSourceV1` | #33 / #43 |
 | UNKNOWN / UNAVAILABLE presentation states | attestor/provider result | UI presentation state (server must report; never derived from absence) | Core verification outcome includes `Unavailable`/`OutcomeUnknown`, not persisted as `VerificationState` | — | #32 / #43 |
