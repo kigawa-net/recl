@@ -86,7 +86,7 @@ internal class LandingPage(
                 "oauth": {
                   "client_id": "recl-opencode",
                   "callback_port": 19876,
-                  "redirect_uri": "http://127.0.0.1:19876/callback",
+                  "redirect_uri": "https://recl.kigawa.net/connect/callback",
                   "auth_server_metadata_url": "https://user.kigawa.net/realms/kigawa-net/.well-known/openid-configuration",
                   "scope": "openid"
                 }
@@ -180,14 +180,14 @@ internal class LandingPage(
         <body>
           <header>
             <p class="brand">recl</p>
-            <nav><a href="/dashboard">ダッシュボード</a><a href="/health">ヘルスチェック</a><a href="https://github.com/kigawa-net/recl">GitHub</a></nav>
+            <nav><a href="/connect">接続</a><a href="/dashboard">ダッシュボード</a><a href="/health">ヘルスチェック</a><a href="https://github.com/kigawa-net/recl">GitHub</a></nav>
           </header>
           <main>
           <section class="hero">
             <h1>MCP で coding agent に開発記憶を与える</h1>
             <p>recl は Claude Code や OpenCode などの coding agent 向けの開発コンテキストリポジトリです。設計決定・アーキテクチャ・制約・調査結果を Context として保存し、MCP 経由でセッションをまたいで取得できます。</p>
             ${badge()}
-            <div class="cta"><a href="#clients">クライアント設定を見る</a><a class="ghost" href="/dashboard">ダッシュボードを開く</a></div>
+            <div class="cta"><a href="#clients">クライアント設定を見る</a><a class="ghost" href="/connect">ブラウザで接続</a><a class="ghost" href="/dashboard">ダッシュボードを開く</a></div>
           </section>
           <section id="endpoint">
             <h2>1. エンドポイント</h2>
@@ -217,9 +217,10 @@ internal class LandingPage(
           <section id="clients">
             <h2>3. クライアントを接続する</h2>
             <h3>OpenCode — 事前登録クライアント(PKCE)</h3>
-            <p class="note">DCR(自動クライアント登録)はループバック系リダイレクトに限り利用可能です。確実に接続するには事前登録クライアント <code>recl-opencode</code>(PKCE S256 強制、ループバック任意ポート)のクライアント ID を指定してください。</p>
+            <p class="note">DCR(自動クライアント登録)はループバック系リダイレクトに限り利用可能です。確実に接続するには事前登録クライアント <code>recl-opencode</code>(PKCE S256 強制、コールバックは <code>/connect/callback</code>)のクライアント ID を指定してください。</p>
             <pre><code>${escapeHtml(opencodeRemote)}</code></pre>
-            <p class="note">設定後に <code>opencode mcp auth recl</code> でサインインします。専用スコープを要求する場合は <code>"scope": "openid recl:access"</code> のように指定します。旧バージョンの OpenCode では <code>mcp.recl</code> レイアウトを使用してください。</p>
+            <p class="note">設定後、OpenCode の <strong>設定 → Extensions → MCP → recl → Sign in</strong>（TUI では <code>/mcps</code> → recl → Sign in）でサインインします。ブラウザで Keycloak にログインすると <code>https://recl.kigawa.net/connect/callback</code> に戻り、認可コード付き URL が表示されます。それを OpenCode のサインイン画面の入力欄に貼り付けます。<a href="/connect">専用の接続ページ(/connect)</a> に手順とコピー用ボタンがあります。</p>
+            <p class="note">専用スコープを要求する場合は <code>"scope": "openid recl:access"</code> のように指定します。旧バージョンの OpenCode では <code>mcp.recl</code> レイアウトを使用してください。</p>
             <h3>OpenCode — ローカル Bearer トークン</h3>
             <pre><code>${escapeHtml(opencodeLocal)}</code></pre>
             <p class="note">クライアントの環境に <code>RECL_MCP_TOKEN</code> を設定した状態で起動してください。</p>
