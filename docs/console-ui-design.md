@@ -336,6 +336,10 @@ Tombstone pending            contextId, stage
 ### 4.1 Direct Get (implemented P1)
 
 ```text
+/console/contexts?contextId=<uuid7> is a context-ID-only deep link: opening it (or reloading)
+performs the Direct Get automatically and pre-fills the input. Submitting the input keeps the
+URL in sync with history.replaceState; tokens and other parameters never enter the URL.
+
 user enters contextId -> GET /api/v1/contexts/{id} with bearer token
   200  -> render Context card + Sources/Relations sub-panels (or Unsupported)
   401  -> clear session, show Sign in required

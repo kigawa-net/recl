@@ -133,11 +133,35 @@ test('console Contexts panel renders the authoritative Direct Get result', async
   await expect(page.getByText('authoritative content body')).toBeVisible();
   await expect(page.getByText('summary from the authoritative store')).toBeVisible();
   await expect(page.getByText('Not found')).toBeHidden();
-  await expect(page).toHaveURL(/\/console\/contexts$/);
+  await expect(page).toHaveURL(new RegExp(`/console/contexts\\?contextId=${contextId}$`));
+  expect(page.url()).not.toContain(MCP_TOKEN);
 
   // A valid-but-missing id renders the same Not found card (never cached prior data).
   await input.fill(uuidv7());
   await getButton.click();
   await expect(page.getByText('Not found')).toBeVisible();
   await expect(page.getByText(title)).toBeHidden();
+});
+
+test('contextId deep link loads the Context directly and survives a reload', async ({ page, request }) => {
+  const title = `Deep Link Direct Get ${Date.now()}`;
+  const contextId = await saveContext(request, title);
+
+  await page.addInitScript(
+    ([token, expiresAt]) => {
+      localStorage.setItem('recl.console.accessToken', token);
+      localStorage.setItem('recl.console.expiresAtEpochMillis', expiresAt);
+    },
+    [MCP_TOKEN, String(Date.now() + 3_600_000)],
+  );
+
+  await page.goto(`/console/contexts?contextId=${contextId}`);
+  await expect(page.locator('input[placeholder="contextId (UUIDv7)"]')).toHaveValue(contextId);
+  await expect(page.getByText(title)).toBeVisible();
+  await expect(page.getByText('authoritative content body')).toBeVisible();
+  // Only the contextId is in the URL; the session token never is.
+  expect(page.url()).not.toContain(MCP_TOKEN);
+
+  await page.reload();
+  await expect(page.getByText(title)).toBeVisible();
 });
