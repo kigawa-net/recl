@@ -84,7 +84,10 @@ Rules that apply to every panel:
 +----------------------------------+
 ```
 
-- One column; the sidebar becomes a collapsible navigation region.
+- One column; below 640px the sidebar stacks above the main content as a compact
+  two-column navigation region (implemented in `AppShell` via `rememberNarrowViewport`),
+  and controls such as the Contexts input/Get button stack vertically so both stay
+  tappable.
 - Tables become definition lists or cards; no horizontal scrolling for essential data.
 - **Destructive/mutation controls are not shown on mobile unless #44's capability
   gates pass**; reading, provenance inspection, and source deep links remain.

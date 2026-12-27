@@ -125,11 +125,9 @@ test('console Contexts panel renders the authoritative Direct Get result', async
   await page.goto('/console/contexts');
   const input = page.locator('input[placeholder="contextId (UUIDv7)"]');
   const getButton = page.getByRole('button', { name: 'Get' });
-  // Keyboard activation: on a 390px viewport the fixed 220px sidebar leaves the pointer
-  // target partly covered, while the focus + Enter path is the contract tested by a11y E2E.
   await input.fill(contextId);
-  await getButton.focus();
-  await page.keyboard.press('Enter');
+  // Pointer activation must work on both viewports: the mobile layout stacks the controls.
+  await getButton.click();
 
   await expect(page.getByText(title)).toBeVisible();
   await expect(page.getByText('authoritative content body')).toBeVisible();
@@ -139,8 +137,7 @@ test('console Contexts panel renders the authoritative Direct Get result', async
 
   // A valid-but-missing id renders the same Not found card (never cached prior data).
   await input.fill(uuidv7());
-  await getButton.focus();
-  await page.keyboard.press('Enter');
+  await getButton.click();
   await expect(page.getByText('Not found')).toBeVisible();
   await expect(page.getByText(title)).toBeHidden();
 });
