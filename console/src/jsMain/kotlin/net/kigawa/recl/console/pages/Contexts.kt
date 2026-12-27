@@ -22,6 +22,7 @@ import com.varabyte.kobweb.compose.ui.modifiers.color
 import com.varabyte.kobweb.core.Page
 import net.kigawa.recl.console.AppShell
 import net.kigawa.recl.console.PageHeading
+import net.kigawa.recl.console.rememberNarrowViewport
 import net.kigawa.recl.console.auth.AuthStore
 import kotlinx.browser.window
 import kotlinx.serialization.json.Json
@@ -89,20 +90,40 @@ private fun ContextsContent() {
             )
         }
 
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 8.px),
-            horizontalArrangement = Arrangement.spacedBy(8.px),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextInput(
-                text = id,
-                onTextChange = { id = it },
-                placeholder = "contextId (UUIDv7)",
-            )
-            Button(onClick = {
-                state = ExplorerState.Loading
-                fetchContext(id.trim(), AuthStore.accessToken() ?: "") { state = it }
-            }) { Text("Get") }
+        val narrow = rememberNarrowViewport()
+        if (narrow) {
+            // On a phone the input and button stack so both stay tappable.
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = 8.px),
+                verticalArrangement = Arrangement.spacedBy(8.px),
+                horizontalAlignment = Alignment.Start,
+            ) {
+                TextInput(
+                    text = id,
+                    onTextChange = { id = it },
+                    placeholder = "contextId (UUIDv7)",
+                )
+                Button(onClick = {
+                    state = ExplorerState.Loading
+                    fetchContext(id.trim(), AuthStore.accessToken() ?: "") { state = it }
+                }) { Text("Get") }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 8.px),
+                horizontalArrangement = Arrangement.spacedBy(8.px),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextInput(
+                    text = id,
+                    onTextChange = { id = it },
+                    placeholder = "contextId (UUIDv7)",
+                )
+                Button(onClick = {
+                    state = ExplorerState.Loading
+                    fetchContext(id.trim(), AuthStore.accessToken() ?: "") { state = it }
+                }) { Text("Get") }
+            }
         }
 
         when (val current = state) {

@@ -60,8 +60,19 @@ val navItems = listOf(
     "Operations" to "/console/operations",
 )
 
+/** Breakpoint below which the shell switches to the single-column mobile layout (recl #41). */
+private const val NARROW_MAX_WIDTH = 640
+
+/**
+ * True when the viewport is narrow (phone). Evaluated at composition; console navigation does a
+ * full page load, so a resize is picked up on the next navigation.
+ */
+@Composable
+fun rememberNarrowViewport(): Boolean = remember { window.innerWidth <= NARROW_MAX_WIDTH }
+
 @Composable
 fun AppShell(currentPath: String, content: @Composable () -> Unit) {
+    val narrow = rememberNarrowViewport()
     Column(Modifier.fillMaxSize()) {
         // Skip link: first tab stop, moves focus into the main landmark instead of tabbing
         // through the whole sidebar (recl #41 a11y).
@@ -80,70 +91,106 @@ fun AppShell(currentPath: String, content: @Composable () -> Unit) {
                 }
             },
         ) { Text("Skip to main content") }
-        Row(Modifier.fillMaxSize()) {
-            Sidebar(currentPath)
-            // Main landmark with an explicit id/tabindex so the skip link can move focus here.
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(24.px)
-                    .attr("id", "main-content")
-                    .attr("role", "main")
-                    .attr("tabindex", "-1"),
-                verticalArrangement = Arrangement.spacedBy(12.px),
-            ) {
-                content()
+        if (narrow) {
+            // Mobile: navigation stacks above the main content and takes the full width, so the
+            // content never sits beside a fixed 220px sidebar (which made controls unreachable).
+            Sidebar(currentPath, narrow = true)
+            MainContent(narrow = true) { content() }
+        } else {
+            Row(Modifier.fillMaxSize()) {
+                Sidebar(currentPath, narrow = false)
+                MainContent(narrow = false) { content() }
             }
         }
     }
 }
 
 @Composable
-private fun Sidebar(currentPath: String) {
+private fun MainContent(narrow: Boolean, content: @Composable () -> Unit) {
+    // Main landmark with an explicit id/tabindex so the skip link can move focus here.
     Column(
-        Modifier.fillMaxHeight().width(220.px).padding(16.px),
+        Modifier
+            .fillMaxSize()
+            .padding(if (narrow) 16.px else 24.px)
+            .attr("id", "main-content")
+            .attr("role", "main")
+            .attr("tabindex", "-1"),
+        verticalArrangement = Arrangement.spacedBy(12.px),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun Sidebar(currentPath: String, narrow: Boolean) {
+    Column(
+        if (narrow) Modifier.fillMaxWidth().padding(12.px)
+        else Modifier.fillMaxHeight().width(220.px).padding(16.px),
         verticalArrangement = Arrangement.spacedBy(4.px),
         horizontalAlignment = Alignment.Start,
     ) {
         SpanText(
             "recl Memory Console",
-            Modifier.padding(bottom = 12.px).fontSize(FontSize.Medium).fontWeight(FontWeight.Bold),
+            Modifier.padding(bottom = if (narrow) 4.px else 12.px)
+                .fontSize(FontSize.Medium)
+                .fontWeight(FontWeight.Bold),
         )
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .attr("role", "navigation")
-                .attr("aria-label", "Console panels"),
-            verticalArrangement = Arrangement.spacedBy(4.px),
-            horizontalAlignment = Alignment.Start,
-        ) {
-            navItems.forEach { (label, path) ->
-                val active = path == currentPath
-                A(
-                    attrs = {
-                        href(path)
-                        if (active) attr("aria-current", "page")
-                        onClick { event ->
-                            event.preventDefault()
-                            window.location.assign(path)
-                        }
-                        style {
-                            textDecorationLine("none")
-                            if (active) {
-                                fontWeight("600")
-                                backgroundColor(Color("#e8eefc"))
-                            }
-                            color(if (active) Color("#1a4bd0") else Color("#333333"))
-                            padding(6.px, 8.px)
-                            marginBottom(2.px)
-                        }
-                    },
-                ) { Text(label) }
-            }
-        }
-
-        AuthControls()
+        NavLinks(currentPath, narrow)
+        AuthControls(narrow)
     }
+}
+
+@Composable
+private fun NavLinks(currentPath: String, narrow: Boolean) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .attr("role", "navigation")
+            .attr("aria-label", "Console panels"),
+        verticalArrangement = Arrangement.spacedBy(4.px),
+        horizontalAlignment = Alignment.Start,
+    ) {
+        if (narrow) {
+            // Compact two-column list keeps the mobile header short.
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.px),
+            ) {
+                navItems.chunked(4).forEach { group ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.px)) {
+                        group.forEach { (label, path) -> NavLink(label, path, currentPath) }
+                    }
+                }
+            }
+        } else {
+            navItems.forEach { (label, path) -> NavLink(label, path, currentPath) }
+        }
+    }
+}
+
+@Composable
+private fun NavLink(label: String, path: String, currentPath: String) {
+    val active = path == currentPath
+    A(
+        attrs = {
+            href(path)
+            if (active) attr("aria-current", "page")
+            onClick { event ->
+                event.preventDefault()
+                window.location.assign(path)
+            }
+            style {
+                textDecorationLine("none")
+                if (active) {
+                    fontWeight("600")
+                    backgroundColor(Color("#e8eefc"))
+                }
+                color(if (active) Color("#1a4bd0") else Color("#333333"))
+                padding(6.px, 8.px)
+                marginBottom(2.px)
+            }
+        },
+    ) { Text(label) }
 }
 
 /** Page-level heading (h1): exactly one per page, above any panel headings (h2). */
@@ -162,13 +209,13 @@ fun PageHeading(text: String) {
 
 /** Sign-in / sign-out controls (recl #41): the console holds only a short-lived access token. */
 @Composable
-private fun AuthControls() {
+private fun AuthControls(narrow: Boolean) {
     val config = remember { loadOidcConfig() }
     val scope = rememberCoroutineScope()
     var signedIn by remember { mutableStateOf(AuthStore.accessToken() != null) }
 
     Column(
-        Modifier.padding(top = 16.px),
+        Modifier.padding(top = if (narrow) 8.px else 16.px),
         verticalArrangement = Arrangement.spacedBy(6.px),
         horizontalAlignment = Alignment.Start,
     ) {
