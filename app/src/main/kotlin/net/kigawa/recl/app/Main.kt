@@ -19,10 +19,12 @@ class ReclHttpServer(
     tenantId: String? = null,
     contextApi: HttpHandler? = null,
     capabilities: HttpHandler? = null,
+    publicUrl: String? = null,
 ) : AutoCloseable {
     private val server = HttpServer.create(InetSocketAddress(host, port), 0)
     private val dashboard = Dashboard(mcp != null, mcpStorageMode, storage, tenantId ?: "default")
     private val landingPage = LandingPage(mcp != null, mcpStorageMode)
+    private val connectPage = ConnectPage(publicUrl)
 
     init {
         val requestCounter = Filter.beforeHandler("Count incoming HTTP requests") { dashboard.recordRequest() }
@@ -44,6 +46,8 @@ class ReclHttpServer(
                     server.createContext("/dashboard/contexts/", dashboard::contextDetail),
                     // Memory Console (static dist built by :console; docs/adr/0001-console-frontend.md).
                     server.createContext("/console", ConsoleStatic::handle),
+                    // Dedicated browser pages for the MCP OAuth sign-in (/connect, /connect/callback).
+                    server.createContext("/connect", connectPage::handle),
                     server.createContext("/", landingPage::page),
                 ),
             )
@@ -100,6 +104,7 @@ fun main() {
             tenantId = enabled?.tenantId,
             contextApi = enabled?.contextApi,
             capabilities = enabled?.capabilities,
+            publicUrl = enabled?.publicUrl,
         ).also { server ->
             Runtime.getRuntime().addShutdownHook(Thread {
                 enabled.use { server.close() }

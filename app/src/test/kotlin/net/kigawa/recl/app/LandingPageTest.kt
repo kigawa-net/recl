@@ -43,6 +43,8 @@ class LandingPageTest {
             assertTrue(response.body.contains("&quot;type&quot;: &quot;remote&quot;"), "OpenCode remote config")
             assertTrue(response.body.contains("save_context"), "tool catalog")
             assertTrue(response.body.contains("recall-context"), "proactive prompts")
+            assertTrue(response.body.contains("https://recl.kigawa.net/connect/callback"), "browser OAuth callback")
+            assertTrue(response.body.contains("href=\"/connect\""), "dedicated connect page link")
         }
     }
 

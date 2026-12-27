@@ -125,7 +125,7 @@ WWW-Authenticate: Bearer resource_metadata="https://recl.kigawa.net/.well-known/
 
 ## OpenCode
 
-Anonymous dynamic client registration works for loopback clients (the realm restricts redirect URIs to `localhost` / `127.0.0.1` / `claude.ai` / `*.kigawa.net`), so most MCP clients sign in without extra configuration. To pin a client, use the pre-registered public client **`recl-opencode`** (PKCE S256 enforced, loopback redirect allowed on any local port). Full example with the OpenCode V2 `mcp.servers` layout; older versions use `mcp.recl` instead. Run `opencode mcp auth recl` to sign in. See [OpenCode MCP configuration](https://dev.opencode.ai/v2/docs/mcp-servers/).
+Anonymous dynamic client registration works for loopback clients (the realm restricts redirect URIs to `localhost` / `127.0.0.1` / `claude.ai` / `*.kigawa.net`), so most MCP clients sign in without extra configuration. To pin a client, use the pre-registered public client **`recl-opencode`** (PKCE S256 enforced; redirect URIs are loopback and `https://recl.kigawa.net/connect/callback`). Full example with the OpenCode V2 `mcp.servers` layout; older versions use `mcp.recl` instead. See [OpenCode MCP configuration](https://dev.opencode.ai/v2/docs/mcp-servers/).
 
 ```json
 {
@@ -138,7 +138,7 @@ Anonymous dynamic client registration works for loopback clients (the realm rest
         "oauth": {
           "client_id": "recl-opencode",
           "callback_port": 19876,
-          "redirect_uri": "http://127.0.0.1:19876/callback",
+          "redirect_uri": "https://recl.kigawa.net/connect/callback",
           "auth_server_metadata_url": "https://user.kigawa.net/realms/kigawa-net/.well-known/openid-configuration",
           "scope": "openid"
         }
@@ -147,6 +147,16 @@ Anonymous dynamic client registration works for loopback clients (the realm rest
   }
 }
 ```
+
+### Browser sign-in from `/connect`
+
+When OpenCode runs in a container or on a remote server, the browser cannot reach the loopback callback listener. The redirect URI above points at a dedicated page instead of a dead loopback port:
+
+1. Start sign-in in OpenCode (**Settings → Extensions → MCP → recl → Sign in**, or `/mcps` in the TUI).
+2. Log in at Keycloak. The browser returns to `https://recl.kigawa.net/connect/callback?code=...&state=...`, which shows the full redirect URL with a copy button.
+3. Paste that URL into the OpenCode sign-in prompt ("paste the URL it was redirected to below"). OpenCode exchanges the code and stores the credential.
+
+`https://recl.kigawa.net/connect` documents the flow and the config above. The callback page only echoes the query parameters (HTML-escaped, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`); the token exchange happens in OpenCode because only the client holds the PKCE verifier.
 
 If you configure a dedicated required scope, request it as well, for example `"scope": "openid recl:access"`. An audience mapper in Keycloak must supply `recl` when using the example audience above.
 
