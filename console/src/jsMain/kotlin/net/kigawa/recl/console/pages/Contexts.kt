@@ -29,6 +29,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.web.css.Color
+import org.w3c.fetch.Headers
 import org.jetbrains.compose.web.css.fontWeight
 import org.jetbrains.compose.web.css.px
 import org.jetbrains.compose.web.dom.Text
@@ -177,12 +178,13 @@ private fun fetchContext(id: String, token: String, onResult: (ExplorerState) ->
         onResult(ExplorerState.Failed(FailureKind.INVALID, "contextId is required"))
         return
     }
-    val headers = if (token.isEmpty()) emptyMap() else mapOf("Authorization" to "Bearer $token")
+    val headers = Headers()
+    if (token.isNotEmpty()) headers.append("Authorization", "Bearer $token")
     window.fetch(
         "/api/v1/contexts/$id",
         org.w3c.fetch.RequestInit(
             method = "GET",
-            headers = headers.unsafeCast<dynamic>(),
+            headers = headers,
         ),
     ).then { response ->
         val status = response.status.toInt()
