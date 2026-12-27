@@ -1,6 +1,7 @@
 package net.kigawa.recl.console.pages
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import net.kigawa.recl.console.AppShell
 import net.kigawa.recl.console.PageHeading
 import net.kigawa.recl.console.rememberNarrowViewport
 import net.kigawa.recl.console.auth.AuthStore
+import net.kigawa.recl.console.auth.queryParam
 import kotlinx.browser.window
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -70,8 +72,27 @@ fun ContextsPage() {
 
 @Composable
 private fun ContextsContent() {
-    var id by remember { mutableStateOf("") }
+    // Context-ID-only deep link: /console/contexts?contextId=<uuid7>. Tokens and other
+    // parameters are never placed in the URL.
+    val initialContextId = remember { queryParam("contextId")?.trim().orEmpty() }
+    var id by remember { mutableStateOf(initialContextId) }
     var state by remember { mutableStateOf<ExplorerState>(ExplorerState.Idle) }
+
+    fun submit() {
+        val trimmed = id.trim()
+        if (trimmed.isNotEmpty()) {
+            window.history.replaceState(null, "", "/console/contexts?contextId=${encodeQueryValue(trimmed)}")
+        }
+        state = ExplorerState.Loading
+        fetchContext(trimmed, AuthStore.accessToken() ?: "") { state = it }
+    }
+
+    LaunchedEffect(Unit) {
+        if (initialContextId.isNotEmpty()) {
+            state = ExplorerState.Loading
+            fetchContext(initialContextId, AuthStore.accessToken() ?: "") { state = it }
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.px)) {
         PageHeading("Contexts")
@@ -103,10 +124,7 @@ private fun ContextsContent() {
                     onTextChange = { id = it },
                     placeholder = "contextId (UUIDv7)",
                 )
-                Button(onClick = {
-                    state = ExplorerState.Loading
-                    fetchContext(id.trim(), AuthStore.accessToken() ?: "") { state = it }
-                }) { Text("Get") }
+                Button(onClick = { submit() }) { Text("Get") }
             }
         } else {
             Row(
@@ -119,10 +137,7 @@ private fun ContextsContent() {
                     onTextChange = { id = it },
                     placeholder = "contextId (UUIDv7)",
                 )
-                Button(onClick = {
-                    state = ExplorerState.Loading
-                    fetchContext(id.trim(), AuthStore.accessToken() ?: "") { state = it }
-                }) { Text("Get") }
+                Button(onClick = { submit() }) { Text("Get") }
             }
         }
 
@@ -248,3 +263,5 @@ private fun parseContext(body: String): ExplorerState = try {
 } catch (failure: Throwable) {
     ExplorerState.Failed(FailureKind.INVALID, "malformed response: ${failure.message}")
 }
+
+private fun encodeQueryValue(value: String): String = js("encodeURIComponent(value)")
