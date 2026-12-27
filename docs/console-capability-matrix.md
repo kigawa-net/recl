@@ -61,11 +61,13 @@ Explicit gaps that remain:
   the console and `OidcTokenAuthenticator` in `:app` exist, and a **read-only Direct
   Get BFF is mounted** at `GET /api/v1/contexts/{id}` whenever
   `RECL_MCP_ENABLED=1` with a configured `token|oidc` verifier and storage
-  (`ContextApiHandler`, `docs/authoritative-direct-get.md`). This is the slice the
-  console's Contexts panel calls; it is still gated by `authoritativeStorageV1`
-  production evidence and does not provide enumeration, search, pinned, operations,
-  or any mutation endpoint. The test-only `:api-rest` slice remains unmounted and
-  serves `/contexts` without the `/api/v1` prefix.
+  (`ContextApiHandler`, `docs/authoritative-direct-get.md`) and a **capability status
+  readout** at `GET /api/v1/capabilities` (`CapabilityApiHandler`, backed by the
+  fail-closed `CapabilityGate`, rendered by the Operations panel). These are the
+  slices the console calls today; reads remain gated by `authoritativeStorageV1`
+  production evidence and there is still no enumeration, search, pinned, provider
+  health/index/audit, or mutation endpoint. The test-only `:api-rest` slice remains
+  unmounted and serves `/contexts` without the `/api/v1` prefix.
 
 ## 3. Screen × data capability matrix
 
@@ -155,7 +157,7 @@ per-tile fake zeros). An enabled tile must show its freshness timestamp and sour
 
 | Display | Source of truth | DTO | Backend status | Gate | Issue |
 | --- | --- | --- | --- | --- | --- |
-| Fortis capability/quorum | `CapabilityGate` + storage health | `CapabilityStatusDto` | `CapabilityGate` Impl (status); real Fortis probe absent | storage capability | #65 / #14 |
+| Fortis capability/quorum | `CapabilityGate` + storage health | `CapabilityStatusDto` (`GET /api/v1/capabilities`) | **Impl** capability status BFF + Operations `Capability status` list; real Fortis quorum/health probe absent (Unsupported) | storage capability | #65 / #14 |
 | Qdrant index freshness / reconciler | reconciler state | `IndexHealthDto` | Test-only reconciler; no Qdrant adapter | index capability | #5 / #10 |
 | UNKNOWN mutation receipts | operation receipts / lookup | `UnknownOperationDto` | Core receipts Impl; result lookup endpoint absent | `durableDispatchReceiptV1` / `mutationV1` | #16 / #61 / #46 |
 | Minimal audit | server audit log | `AuditEntryDto` (no raw context/secret) | Not implemented | audit capability | #46 |
@@ -203,6 +205,12 @@ contract proposed for #42–#46 and the missing P1 API wiring.
 // PinnedPreviewDto
 { "contexts": [ /* ContextDetailDto */ ], "usedTokens": 1532, "limited": false,
   "excluded": [ { "contextId": "<uuid7>", "reason": "expired|archived|confidential|source_unverified|grant_revoked" } ] }
+
+// CapabilityStatusDto (GET /api/v1/capabilities — implemented)
+{ "capabilities": [ { "name": "searchIndexV1", "status": "enabled|disabled|unsupported|unavailable",
+                      "owner": ":index/:core", "provider": "Qdrant",
+                      "dependencyIssues": ["recl#5", "recl#6", "recl#10"],
+                      "minimalSupportedVersion": "1.0.0" } ] }
 
 // ErrorEnvelope (all endpoints)
 { "error": "<CODE>", "message": "human-readable", "currentContentRevision": 7 /* 409 REVISION_CONFLICT only */ }
