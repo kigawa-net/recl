@@ -305,7 +305,14 @@ Delete:
 
 ```text
 H1 Operations
-Unsupported until authoritative health/index/audit readouts are exposed.
+--- Capability status (implemented when signed in) --------------------
+Fail-closed status from the server capability gate.
+authoritativeStorageV1: disabled   owner ... provider Fortis
+searchIndexV1: disabled            owner :index/:core provider Qdrant
+... (one row per ProductionCapability)
+
+--- Provider health / index / audit (Unsupported) ----------------------
+Authoritative-store health, index lag, UNKNOWN mutations and audit stay Unsupported.
 
 When enabled:
 Fortis authoritative store   ENABLED / UNAVAILABLE   quorum, last read/write check

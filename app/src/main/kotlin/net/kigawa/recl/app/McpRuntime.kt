@@ -1,6 +1,7 @@
 package net.kigawa.recl.app
 
 import com.sun.net.httpserver.HttpHandler
+import net.kigawa.recl.core.CapabilityGate
 import net.kigawa.recl.core.ContextReader
 import net.kigawa.recl.core.ContextService
 import net.kigawa.recl.core.ContextStorage
@@ -32,6 +33,8 @@ sealed interface McpRuntime {
         val requiredScope: String? = null,
         /** Read-only Direct Get BFF for the console: GET /api/v1/contexts/{id} (recl #41/#24). */
         val contextApi: HttpHandler? = null,
+        /** Read-only capability status BFF for the console: GET /api/v1/capabilities (recl #41/#46/#65). */
+        val capabilities: HttpHandler? = null,
         private val openedStorage: OpenedStorage = OpenedStorage(storage, storageMode),
     ) : McpRuntime, AutoCloseable {
         override fun close() = openedStorage.close()
@@ -131,6 +134,9 @@ sealed interface McpRuntime {
                 McpContextServer(McpContextTools(service, reader, pinnedReader, sessionAuthenticator, credential))
             }
             val contextApi = ContextApiHandler(TrustedContextQueryGateway(reader, sessionAuthenticator))
+            // Fail-closed default gate: no production E2E evidence is registered in code yet, so
+            // every capability reports disabled until an evidence-registration change lands.
+            val capabilities = CapabilityApiHandler(CapabilityGate(), authenticator)
             val metadataUrl = publicUrl?.let { "$it/.well-known/oauth-protected-resource" }
             return Enabled(
                 handler = McpHttpHandler(factory, authenticator, metadataUrl),
@@ -142,6 +148,7 @@ sealed interface McpRuntime {
                 issuer = issuer,
                 requiredScope = scope,
                 contextApi = contextApi,
+                capabilities = capabilities,
                 openedStorage = opened,
             )
         }

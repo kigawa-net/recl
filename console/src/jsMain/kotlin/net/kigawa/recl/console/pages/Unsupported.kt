@@ -79,18 +79,3 @@ fun PinnedPage() {
         )
     }
 }
-
-@Page(routeOverride = "/console/operations")
-@Composable
-fun OperationsPage() {
-    AppShell(currentPath = "/console/operations") {
-        PageHeading("Operations")
-        UnsupportedPanel(
-            "Operations",
-            reason(
-                "Authoritative-store health, index lag, UNKNOWN mutations and minimal audit readouts " +
-                    "appear when the corresponding capability gates are enabled.",
-            ),
-        )
-    }
-}
