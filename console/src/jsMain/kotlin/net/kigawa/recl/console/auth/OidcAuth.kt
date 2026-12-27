@@ -5,6 +5,7 @@ import kotlinx.browser.window
 import kotlinx.coroutines.await
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.w3c.fetch.Headers
 import org.w3c.fetch.RequestInit
 import org.w3c.fetch.Response
 import kotlin.js.Promise
@@ -168,7 +169,7 @@ suspend fun completeLogin(config: OidcConfig, code: String, codeVerifier: String
             config.tokenEndpoint,
             RequestInit(
                 method = "POST",
-                headers = mapOf("Content-Type" to "application/x-www-form-urlencoded").unsafeCast<dynamic>(),
+                headers = Headers().apply { append("Content-Type", "application/x-www-form-urlencoded") },
                 body = body,
             ),
         ).await()
