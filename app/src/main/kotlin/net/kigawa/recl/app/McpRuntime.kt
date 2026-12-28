@@ -100,9 +100,12 @@ sealed interface McpRuntime {
                     if (publicUrl != null && !validUrl(publicUrl)) return Rejected("RECL_PUBLIC_URL must be an HTTPS URL (HTTP loopback allowed for tests)")
                     scope = env["RECL_OIDC_REQUIRED_SCOPE"]
                     if (scope != null && !validId(scope)) return Rejected("RECL_OIDC_REQUIRED_SCOPE must be a single non-blank scope")
-                    val audience = env["RECL_OIDC_AUDIENCE"]
-                    if (audience != null && !validId(audience)) return Rejected("RECL_OIDC_AUDIENCE must be non-blank without whitespace")
-                    authenticator = OidcTokenAuthenticator(issuer!!, jwksUri, tenantId, audience, scope)
+                    val rawAudience = env["RECL_OIDC_AUDIENCE"]
+                    val audiences = rawAudience?.let { validAudiences(it) }
+                    if (rawAudience != null && audiences == null) {
+                        return Rejected("RECL_OIDC_AUDIENCE must be comma-separated non-blank values without whitespace")
+                    }
+                    authenticator = OidcTokenAuthenticator(issuer!!, jwksUri, tenantId, audiences.orEmpty(), scope)
                 }
                 else -> return Rejected("RECL_MCP_AUTH must be token or oidc")
             }
@@ -188,6 +191,12 @@ sealed interface McpRuntime {
 
         private fun validId(value: String?): Boolean =
             value != null && value.isNotBlank() && value.none { it.isWhitespace() }
+
+        private fun validAudiences(value: String): Set<String>? {
+            if (!validId(value)) return null
+            val audiences = value.split(',')
+            return if (audiences.any { it.isBlank() }) null else audiences.toSet()
+        }
 
         private fun validUrl(value: String?): Boolean = try {
             val uri = URI(value ?: "")

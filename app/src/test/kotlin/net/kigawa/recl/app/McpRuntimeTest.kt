@@ -153,6 +153,14 @@ class McpRuntimeTest {
     }
 
     @Test
+    fun `oidc accepts comma separated audiences for resource indicators`() {
+        val enabled = assertIs<McpRuntime.Enabled>(McpRuntime.resolve(oidcEnvironment() + mapOf(
+            "RECL_OIDC_AUDIENCE" to "recl,https://recl.kigawa.net,https://recl.kigawa.net/mcp",
+        )))
+        assertEquals("oidc", enabled.authMode)
+    }
+
+    @Test
     fun `oidc without public url enables authentication without metadata`() {
         val enabled = assertIs<McpRuntime.Enabled>(McpRuntime.resolve(oidcEnvironment() - "RECL_PUBLIC_URL"))
         assertEquals("oidc", enabled.authMode)
@@ -170,6 +178,9 @@ class McpRuntimeTest {
             "RECL_OIDC_REQUIRED_SCOPE" to "openid profile",
             "RECL_OIDC_REQUIRED_SCOPE" to "",
             "RECL_OIDC_AUDIENCE" to "",
+            "RECL_OIDC_AUDIENCE" to "recl,",
+            "RECL_OIDC_AUDIENCE" to "recl,,https://recl.kigawa.net",
+            "RECL_OIDC_AUDIENCE" to "recl, https://recl.kigawa.net",
         )) {
             val rejected = assertIs<McpRuntime.Rejected>(McpRuntime.resolve(oidcEnvironment() + (key to value)))
             assertTrue(rejected.reason.contains(key))

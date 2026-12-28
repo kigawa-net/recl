@@ -36,7 +36,7 @@ OIDC mode also accepts:
 | --- | --- |
 | `RECL_OIDC_ISSUER` | Required exact issuer URL, e.g. `https://user.kigawa.net/realms/kigawa-net`; HTTPS required except HTTP on `localhost` or `127.0.0.1` for tests |
 | `RECL_OIDC_JWKS_URI` | Optional; defaults to issuer + `/protocol/openid-connect/certs`; same HTTPS / test loopback requirement |
-| `RECL_OIDC_AUDIENCE` | Optional exact member required in JWT `aud` |
+| `RECL_OIDC_AUDIENCE` | Optional comma-separated audiences; a JWT is accepted when `aud` contains at least one (e.g. `recl,https://recl.kigawa.net,https://recl.kigawa.net/mcp` for RFC 8707 resource indicators) |
 | `RECL_OIDC_REQUIRED_SCOPE` | Optional single scope required in the space-separated JWT `scope` claim |
 | `RECL_PUBLIC_URL` | Optional public resource base URL, e.g. `https://recl.kigawa.net`; HTTPS / test loopback required; enables metadata discovery when configured |
 
@@ -181,7 +181,7 @@ Add `https://recl.kigawa.net/mcp` under **Settings → Connectors → Add custom
 
 Add `https://recl.kigawa.net/mcp` under **Settings → Connectors → Advanced → Create a custom connector**. ChatGPT uses CIMD with a `chatgpt.com`-hosted metadata document; Keycloak 26.8.3-cimd1 validates it against the trusted domains (`chatgpt.com`, `openai.com`, `oaistatic.com`). Verified up to the ChatGPT connector authorization request on 2026-12-19.
 
-All three clients receive access tokens carrying `aud=recl` through the realm default client scope `recl:audience`, which the production `RECL_OIDC_AUDIENCE=recl` check requires.
+All three clients receive access tokens carrying `aud=recl` through the realm default client scope `recl:audience`. With Keycloak Resource Indicators enabled, requests that send `resource=https://recl.kigawa.net` or `https://recl.kigawa.net/mcp` receive an access token whose `aud` is that resource URL instead; production configures `RECL_OIDC_AUDIENCE=recl,https://recl.kigawa.net,https://recl.kigawa.net/mcp` so either form is accepted.
 
 ## Local static token mode
 
@@ -204,13 +204,13 @@ Status against the [MCP 2025-11-25 authorization specification](https://modelcon
 | --- | --- |
 | Protected Resource Metadata (RFC 9728) with `authorization_servers`, advertised via `WWW-Authenticate: resource_metadata` | ✅ Implemented |
 | Authorization Server Metadata / OIDC discovery incl. `code_challenge_methods_supported` | ✅ Keycloak advertises `plain` and `S256` |
-| Token audience binding and validation (RFC 8707, MUST) | ✅ Enforced since 2026-12-19: production runs with `RECL_OIDC_AUDIENCE=recl`, and the Keycloak realm default client scope `recl:audience` adds `aud=recl` to every access token issued in the `kigawa-net` realm |
+| Token audience binding and validation (RFC 8707, MUST) | ✅ Enforced: production runs with `RECL_OIDC_AUDIENCE=recl,https://recl.kigawa.net,https://recl.kigawa.net/mcp`. Keycloak Resource Indicators bind `aud` to the requested resource URL; the realm default client scope `recl:audience` supplies `aud=recl` for clients that do not send `resource` |
 | Pre-registration (SHOULD) | ✅ Public client `recl-opencode` (PKCE S256) |
 | Dynamic Client Registration (MAY) | ✅ Anonymous DCR allowed with loopback/`claude.ai`/`*.kigawa.net` redirect URI restrictions |
 | Client ID Metadata Documents (CIMD, SHOULD) | ✅ Keycloak 26.8.3 with the experimental `cimd` feature: AS metadata advertises `client_id_metadata_document_supported`, and a `client-id-uri` client policy condition plus the `client-id-metadata-document` executor fetch and validate the metadata document from a URL-form `client_id`. Runs as custom build `harbor.kigawa.net/library/keycloak:26.8.3-cimd3` (= pure release/26.8 HEAD, no local patches: [keycloak#55366](https://github.com/keycloak/keycloak/pull/55366) for unknown metadata properties such as ChatGPT's `client_ip_ranges_uri` is already merged upstream; stock 26.8.3 lacks it). The `jwt-bearer` grant listed in public-client metadata such as claude.ai's is handled by the upstream client-policy option `accept-public-client-with-confidential-client-only-grant=true` on the `client-id-metadata-document` executor (merged in [keycloak#50411](https://github.com/keycloak/keycloak/pull/50411)), which strips confidential-only grants from public-client metadata at CIMD resolution instead of failing — verified with [`docs/cimd/jwt-bearer-client-metadata.json`](cimd/jwt-bearer-client-metadata.json). Trusted domains for `client_id` URLs and URL-valued metadata/redirect properties: `claude.ai`, `anthropic.com`, `vscode.dev`, `raw.githubusercontent.com`, `*.github.io`, `github.com`, `chatgpt.com`, `openai.com`, `oaistatic.com` and loopback (`127.0.0.1`, `localhost`, `::1`). Verified end-to-end with the ChatGPT connector authorization request. Example document: [`docs/cimd/example-client-metadata.json`](cimd/example-client-metadata.json). |
-| `resource` parameter from clients (RFC 8707) | Accepted (Keycloak ignores unknown parameters). Audience binding is provided by the static `recl:audience` mapper instead of AS resource-indicator support. |
+| `resource` parameter from clients (RFC 8707) | ✅ Keycloak `resource-indicators` feature processes `resource` for allow-listed MCP URLs and binds `aud` to the requested URL (`https://recl.kigawa.net` or `https://recl.kigawa.net/mcp`). Unlisted resources are rejected with `invalid_target`. |
 
-Access tokens are only accepted when they carry `aud` containing `recl`; tokens from other authorization servers or clients without the `recl:audience` scope receive 401.
+Access tokens are only accepted when `aud` contains one of the configured audiences (`recl`, `https://recl.kigawa.net`, `https://recl.kigawa.net/mcp`); tokens without any of them receive 401.
 
 ## Production status and limitations
 

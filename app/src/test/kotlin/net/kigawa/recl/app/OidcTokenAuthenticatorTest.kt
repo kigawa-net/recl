@@ -57,10 +57,19 @@ class OidcTokenAuthenticatorTest {
 
     @Test
     fun `audience must contain configured audience`() = withJwks { fixture ->
-        val auth = fixture.authenticator(audience = "recl")
+        val auth = fixture.authenticator(audiences = setOf("recl"))
         assertNull(auth.authenticate(token { audience("other-client") }))
         assertNull(auth.authenticate(token()))
         assertNotNull(auth.authenticate(token { audience(listOf("other-client", "recl")) }))
+    }
+
+    @Test
+    fun `multiple configured audiences accept any member`() = withJwks { fixture ->
+        val auth = fixture.authenticator(audiences = setOf("recl", "https://recl.kigawa.net", "https://recl.kigawa.net/mcp"))
+        assertNull(auth.authenticate(token { audience("other-client") }))
+        assertNotNull(auth.authenticate(token { audience("recl") }))
+        assertNotNull(auth.authenticate(token { audience("https://recl.kigawa.net") }))
+        assertNotNull(auth.authenticate(token { audience("https://recl.kigawa.net/mcp") }))
     }
 
     @Test
@@ -204,11 +213,11 @@ class OidcTokenAuthenticatorTest {
             start()
         }
 
-        fun authenticator(audience: String? = null, requiredScope: String? = null) = OidcTokenAuthenticator(
+        fun authenticator(audiences: Set<String> = emptySet(), requiredScope: String? = null) = OidcTokenAuthenticator(
             issuer = ISSUER,
             jwksUri = "http://127.0.0.1:${server.address.port}/jwks",
             tenantId = "tenant",
-            audience = audience,
+            audiences = audiences,
             requiredScope = requiredScope,
             clock = clock,
         )

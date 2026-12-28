@@ -39,7 +39,7 @@ class OidcTokenAuthenticator(
     private val issuer: String,
     private val jwksUri: String,
     val tenantId: String,
-    private val audience: String? = null,
+    private val audiences: Set<String> = emptySet(),
     private val requiredScope: String? = null,
     private val httpClient: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build(),
     private val clock: Clock = Clock.systemUTC(),
@@ -82,7 +82,7 @@ class OidcTokenAuthenticator(
         if (claims.expirationTime?.toInstant()?.isAfter(now) != true) return null
         if (claims.notBeforeTime?.toInstant()?.isAfter(now) == true) return null
         if (claims.issueTime?.toInstant()?.isAfter(now.plusSeconds(60)) == true) return null
-        if (audience != null && audience !in claims.audience.orEmpty()) return null
+        if (audiences.isNotEmpty() && claims.audience.orEmpty().none { it in audiences }) return null
         if (requiredScope != null && requiredScope !in claims.getStringClaim("scope").orEmpty().split(' ')) return null
         val userId = claims.subject?.takeIf { it.isNotBlank() }
             ?: claims.getStringClaim("preferred_username")?.takeIf { it.isNotBlank() } ?: return null
